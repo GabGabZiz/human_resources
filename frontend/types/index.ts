@@ -52,6 +52,34 @@ export interface ConvocatoriesResponse {
   total: number;
 }
 
+// ─── Resume ───────────────────────────────────────────────────────────────────
+export interface Resume {
+  id: string;
+  candidateName: string;
+  fileName: string;
+  uploadDate: string; // ISO date string
+  status: "pending" | "reviewed" | "approved" | "rejected";
+}
+
+export interface ResumesResponse {
+  resumes: Resume[];
+  total: number;
+}
+
+// ─── Postulation ──────────────────────────────────────────────────────────────
+export interface Postulation {
+  id: string;
+  candidateName: string;
+  convocatoryTitle: string;
+  applicationDate: string; // ISO date string
+  status: "pending" | "in_review" | "approved" | "rejected";
+}
+
+export interface PostulationsResponse {
+  postulations: Postulation[];
+  total: number;
+}
+
 // ─── Upload ───────────────────────────────────────────────────────────────────
 export interface UploadResponse {
   success: boolean;

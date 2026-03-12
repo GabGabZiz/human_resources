@@ -256,7 +256,7 @@ const NAV_SECTIONS: NavSection[] = [
       },
       {
         label: "Postulación",
-        href: "/home/postulation",
+        href: "/home/postulations",
         icon: icons.postulacion,
       },
       {
@@ -269,7 +269,6 @@ const NAV_SECTIONS: NavSection[] = [
   {
     heading: "Dashboard",
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: icons.dashboard },
       { label: "Resumen", href: "/dashboard/resumen", icon: icons.resumen },
       {
         label: "Creación de Ternas",
