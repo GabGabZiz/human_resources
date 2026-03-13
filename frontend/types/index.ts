@@ -80,6 +80,21 @@ export interface PostulationsResponse {
   total: number;
 }
 
+// ─── Log ──────────────────────────────────────────────────────────────────────
+export interface Log {
+  id: string;
+  timestamp: string; // ISO date string
+  user: string;
+  action: string;
+  module: string;
+  status: "success" | "warning" | "error";
+}
+
+export interface LogsResponse {
+  logs: Log[];
+  total: number;
+}
+
 // ─── Upload ───────────────────────────────────────────────────────────────────
 export interface UploadResponse {
   success: boolean;

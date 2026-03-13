@@ -269,7 +269,11 @@ const NAV_SECTIONS: NavSection[] = [
   {
     heading: "Dashboard",
     items: [
-      { label: "Resumen", href: "/dashboard/resumen", icon: icons.resumen },
+      {
+        label: "Resumen",
+        href: "/home/dashboard/summary",
+        icon: icons.resumen,
+      },
       {
         label: "Creación de Ternas",
         href: "/dashboard/ternas/crear",
@@ -283,10 +287,10 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         label: "Control de Acceso",
-        href: "/dashboard/acceso",
+        href: "/home/access",
         icon: icons.control,
       },
-      { label: "Logs", href: "/dashboard/logs", icon: icons.logs },
+      { label: "Logs", href: "/home/logs", icon: icons.logs },
       { label: "Ajustes", href: "/dashboard/ajustes", icon: icons.ajustes },
     ],
   },
