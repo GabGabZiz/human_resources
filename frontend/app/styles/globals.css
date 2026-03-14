@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+:root {
+  --ucb-purple: #3b1f8c;
+  --ucb-purple-light: #4e2db5;
+  --ucb-yellow: #f5c518;
+  --ucb-dark: #1a1a2e;
+  --sidebar-width: 210px;
+}
+
+body {
+  @apply bg-gray-50 text-gray-800;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
