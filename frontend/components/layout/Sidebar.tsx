@@ -187,7 +187,7 @@ const icons = {
       />
     </svg>
   ),
-  ajustes: (
+  /*   ajustes: (
     <svg
       className="w-4 h-4"
       fill="none"
@@ -207,7 +207,7 @@ const icons = {
         d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
       />
     </svg>
-  ),
+  ), */
   help: (
     <svg
       className="w-4 h-4"
@@ -279,7 +279,7 @@ const NAV_SECTIONS: NavSection[] = [
         href: "/dashboard/ternas/crear",
         icon: icons.hojas,
       },
-      { label: "Ternas", href: "/dashboard/ternas", icon: icons.ternas },
+      { label: "Ternas", href: "/home/dashboard/trios", icon: icons.ternas },
     ],
   },
   {
@@ -291,7 +291,7 @@ const NAV_SECTIONS: NavSection[] = [
         icon: icons.control,
       },
       { label: "Logs", href: "/home/logs", icon: icons.logs },
-      { label: "Ajustes", href: "/dashboard/ajustes", icon: icons.ajustes },
+      /* { label: "Ajustes", href: "/home/settings", icon: icons.ajustes }, */
     ],
   },
 ];

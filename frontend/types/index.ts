@@ -95,6 +95,50 @@ export interface LogsResponse {
   total: number;
 }
 
+// ─── Access (Role Administration) ────────────────────────────────────────────
+export interface Access {
+  id: string;
+  fullName: string;
+  email: string;
+  role: "admin" | "manager" | "viewer";
+  active: boolean;
+  lastAccess: string; // ISO date string
+}
+
+export interface AccessResponse {
+  access: Access[];
+  total: number;
+}
+
+// ─── Settings ─────────────────────────────────────────────────────────────────
+export interface SettingsData {
+  companyName: string;
+  defaultRole: "admin" | "manager" | "viewer";
+  sessionTimeoutMinutes: number;
+  allowSelfRegistration: boolean;
+  emailNotifications: boolean;
+  requireTwoFactor: boolean;
+}
+
+export interface SettingsResponse {
+  settings: SettingsData;
+}
+
+// ─── Trio ─────────────────────────────────────────────────────────────────────
+export interface Trio {
+  id: string;
+  name: string;
+  memberOne: string;
+  memberTwo: string;
+  memberThree: string;
+  status: "active" | "inactive";
+}
+
+export interface TriosResponse {
+  trios: Trio[];
+  total: number;
+}
+
 // ─── Upload ───────────────────────────────────────────────────────────────────
 export interface UploadResponse {
   success: boolean;
