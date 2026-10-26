@@ -1,0 +1,26 @@
+@startgantt Cronograma_RainbowWear
+' Cronograma Proyecto E-commerce RainbowWear (14 meses)
+printscale monthly
+Project starts 2025-01-01
+
+' ===================== Hitos y pagos =====================
+[Inicio del Contrato + Acta de Inicio] happens at 2025-01-01
+[Pago 20% (Anticipo)] happens at 2025-01-01
+
+[Fin Fase I - Requerimientos y Diseno aprobados] happens at 2025-03-01
+[Fin Fase II - Beta en pruebas + 2 servidores instalados] happens at 2025-10-01
+[Pago 50% (Avance)] happens at 2025-10-01
+
+[Fin Fase III - UAT + Go-Live + Recepcion Provisional] happens at 2026-01-01
+
+[Fin Fase IV - Manuales + Capacitacion + Recepcion Definitiva] happens at 2026-03-01
+[Pago 30% (Final)] happens at 2026-03-01
+
+' ===================== Fases del proyecto =====================
+[Inicio del Contrato (garantias y arranque)] starts 2025-01-01 and ends 2025-01-10
+[Fase I - Analisis y Diseno Funcional] starts 2025-01-11 and ends 2025-03-01
+[Fase II - Desarrollo e Integracion del Software] starts 2025-03-02 and ends 2025-10-01
+[Fase III - Pruebas Implementacion y Migracion] starts 2025-10-02 and ends 2026-01-01
+[Fase IV - Capacitacion Documentacion y Entrega Final] starts 2026-01-02 and ends 2026-03-01
+
+@endgantt

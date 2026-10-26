@@ -1,0 +1,115 @@
+@startuml Proceso_resumen
+left to right direction
+
+'=== Ajustes de escala ===
+skinparam dpi 150
+skinparam linetype polyline
+skinparam nodesep 80
+skinparam ranksep 20
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F3A4B
+  FontSize 12
+  AttributeFontSize 11
+}
+
+skinparam package {
+  BackgroundColor #FAFBFF
+  BorderColor #2F3A4B
+  FontSize 12
+}
+
+hide empty members
+
+' Stubs
+class HojaDeVida <<externo>>
+class Candidato <<externo>>
+
+'====== FILA SUPERIOR ======
+package "Proceso — Entidades principales" {
+  class Convocatoria {
+    +id: UUID
+    +titulo: String
+    +unidad: String
+    +fechaPublicacion: Date
+    +estado: String
+    +requisitosMinimos: Text
+  }
+
+  class Postulacion {
+    +id: UUID
+    +fechaRecepcion: Date
+    +fechaRegistro: DateTime
+    +estado: EstadoPostulacion
+    +fuente: String
+    +puntajeReglas: Decimal
+    +observaciones: String
+  }
+
+  enum EstadoPostulacion {
+    Recibida
+    EnRevision
+    Observada
+    Preseleccionada
+    EnTerna
+    Aprobada
+    Rechazada
+    Cerrada
+  }
+}
+
+'====== FILA INFERIOR ======
+package "Documentos y Seguimiento" {
+  class DocumentoAdjunto {
+    +id: UUID
+    +tipo: String
+    +nombre: String
+    +url: String
+    +hash: String
+    +fecha: DateTime
+  }
+
+  class TransicionEstado {
+    +id: UUID
+    +desde: EstadoPostulacion
+    +hacia: EstadoPostulacion
+    +motivo: String
+    +fecha: DateTime
+  }
+
+  class Etiqueta {
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    +colorHex: String
+  }
+}
+
+package "Ternas" {
+  class Terna {
+    +id: UUID
+    +fechaGeneracion: DateTime
+    +comentarios: String
+  }
+
+  class TernaItem {
+    +id: UUID
+    +comentario: String
+    +puntaje: Decimal
+  }
+}
+
+'====== Relaciones ======
+Candidato "1" -- "0..*" HojaDeVida
+Convocatoria "1" -- "0..*" Postulacion
+HojaDeVida "1" -- "0..*" Postulacion : titular
+
+Postulacion "1" -- "0..*" DocumentoAdjunto
+Postulacion "1" -- "0..*" TransicionEstado
+Postulacion "0..*" -- "0..*" Etiqueta
+
+Terna "1" -- "1..*" TernaItem
+TernaItem "*" -- "1" Postulacion
+
+@enduml

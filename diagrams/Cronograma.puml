@@ -1,0 +1,44 @@
+@startgantt Cronograma
+' Cronograma Proyecto de Grado – UCB 2025
+' Escala semanal
+printscale weekly
+Project starts 2025-08-01
+
+' ===================== Hitos administrativos =====================
+[Reunión inicial de coordinación] happens at 2025-08-08
+[Entrega perfil de proyecto] happens at 2025-09-08
+[Devolución perfil de proyecto] happens at 2025-09-11
+[Designación de profesores panelistas] happens at 2025-10-01
+[Entrega MT + Contexto + Requerimientos] happens at 2025-10-17
+[Entrega Maquetado + UML + C4] happens at 2025-11-21
+[Envío carta de cumplimiento + doc aprobado] happens at 2025-11-27
+[Publicación proyectos aprobados] happens at 2025-12-03
+[Fecha límite envío PDF para defensa] happens at 2025-12-03
+[Envío horarios de pre-defensas] happens at 2025-12-04
+[Pre-defensas] starts 2025-12-08 and ends 2025-12-12
+
+' ===================== Fase perfil de proyecto =====================
+[Presentación y discusión de propuestas] starts 2025-08-01 and ends 2025-08-08
+[Elaboración y ajuste del perfil] starts 2025-08-08 and ends 2025-09-08
+[Reuniones de seguimiento (horarios de clase)] starts 2025-08-08 and ends 2025-09-08
+
+' ===================== Marco referencial / teórico =====================
+[Revisión bibliográfica y antecedentes] starts 2025-08-08 and ends 2025-09-22
+
+[Marco teórico] starts 2025-09-11 and ends 2025-10-10
+[Descripción del contexto] starts 2025-09-11 and ends 2025-10-10
+[Análisis de requerimientos] starts 2025-09-18 and ends 2025-10-17
+
+' ===================== Diseño y modelado del sistema =====================
+[Marco práctico] starts 2025-10-01 and ends 2025-10-31
+
+[Maquetado] starts 2025-10-18 and ends 2025-11-21
+[Diagramas UML] starts 2025-10-18 and ends 2025-11-21
+[Modelo C4] starts 2025-10-18 and ends 2025-11-21
+
+' ===================== Cierre de documento =====================
+[Edición y formato] starts 2025-11-22 and ends 2025-11-27
+[Revisión interna con tutor] starts 2025-11-22 and ends 2025-11-27
+[Ajustes finales post-correcciones] starts 2025-11-28 and ends 2025-12-03
+
+@endgantt

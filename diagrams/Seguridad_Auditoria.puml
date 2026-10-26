@@ -1,0 +1,86 @@
+@startuml Seguridad_Auditoria.puml
+!include header-printable.puml
+title Seguridad y Auditoría — Diagrama de Clases
+
+package "Seguridad y Auditoria" {
+  class Usuario {
+    +id: UUID
+    +nombreUsuario: String
+    +hashContrasena: String
+    +nombreCompleto: String
+    +correoElectronico: String
+    +activo: Boolean
+    --
+    +crear(datos): UUID
+    +obtenerPorId(id:UUID): Usuario
+    +actualizar(datos): void
+    +desactivar(): void
+    +tienePermiso(nombrePermiso:String): boolean
+  }
+
+  class Rol {
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    --
+    +crear(nombre:String, descripcion:String): UUID
+    +obtenerPorId(id:UUID): Rol
+    +actualizar(datos): void
+    +eliminar(): void
+    +agregarPermiso(permiso:Permiso): void
+    +quitarPermiso(permiso:Permiso): void
+  }
+
+  class Permiso {
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    --
+    +crear(nombre:String, descripcion:String): UUID
+    +obtenerPorId(id:UUID): Permiso
+    +actualizar(datos): void
+    +eliminar(): void
+  }
+
+  class UsuarioRol {
+    +id: UUID
+    --
+    +asignar(usuarioId:UUID, rolId:UUID): UUID
+    +revocar(usuarioId:UUID, rolId:UUID): void
+  }
+
+  class RolPermiso {
+    +id: UUID
+    --
+    +asignar(rolId:UUID, permisoId:UUID): UUID
+    +revocar(rolId:UUID, permisoId:UUID): void
+  }
+
+  class EventoAuditoria {
+    +id: UUID
+    +fecha: DateTime
+    +usuarioId: UUID
+    +accion: String
+    +detalles: String
+    --
+    +registrar(usuarioId:UUID, accion:String, detalles:String): UUID
+    +toJson(): String
+    +resumen(): String
+  }
+
+  class EntidadAuditora {
+    +id: UUID
+    +nombre: String
+    --
+    +emitirInforme(eventos:List~EventoAuditoria~): String
+  }
+}
+
+Usuario "1" -- "0..*" UsuarioRol
+Rol "1" -- "0..*" UsuarioRol
+Rol "1" -- "0..*" RolPermiso
+Permiso "1" -- "0..*" RolPermiso
+Usuario "1" -- "0..*" EventoAuditoria
+EntidadAuditora "1" -- "0..*" EventoAuditoria
+
+@enduml

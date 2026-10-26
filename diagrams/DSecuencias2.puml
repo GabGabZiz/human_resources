@@ -1,0 +1,52 @@
+@startuml DSecuencias2
+title Búsqueda/filtrado y generación de terna con ranking
+
+actor Analista
+participant "Web (UI)" as WEB
+participant "API (HTTP)" as API
+participant "SrvBúsqueda" as SRVQ
+participant "SrvReglas/Ranking" as SRVR
+participant "SrvTerna" as SRVT
+database  "Repositorio (DB)" as DB
+participant "Auditoría" as AUD
+participant "Almacén de archivos" as STORE
+
+' === 1) Aplicar filtros y obtener lista ordenada ===
+Analista -> WEB : Ingresar filtros (formación, años, disponibilidad)
+WEB -> WEB : Validar entrada
+WEB -> API : GET /postulaciones y filtros
+
+
+API -> SRVQ : construirConsulta(filtrosNormalizados)
+SRVQ -> DB : SELECT por campos normalizados (joins necesarios)
+DB  --> SRVQ : Conjunto de candidatos (IDs + metadatos mínimos)
+SRVQ --> API : Lista base de postulaciones
+
+API -> SRVR : rankear(listaBase, reglasDeclarativas, umbrales)
+SRVR --> API : Lista ordenada + puntajes + trazabilidad de reglas
+
+API -> AUD : log(evento="search_exec", filtros, cantidad, usuario)
+API --> WEB : Respuesta (lista ordenada + puntajes + explicación de reglas)
+WEB --> Analista : Renderizar resultados (tabla con orden y puntuación)
+
+' === 2) Marcado de preselección y creación de terna ===
+Analista -> WEB : Marcar preseleccionados y confirmar terna
+WEB -> API : POST /ternas {convocatoriaId, seleccion[]}
+
+API -> SRVT : crearTerna(convocatoriaId, seleccion[])
+SRVT -> DB : INSERT Terna (cabecera)
+DB  --> SRVT : ternaId
+SRVT -> DB : INSERT TernaItem (por cada seleccionado, con puntaje actual)
+DB  --> SRVT : ids TernaItem
+SRVT --> API : ternaId + resumen
+
+API -> AUD : log(evento="terna_create", ternaId, seleccion[], usuario)
+
+' === 3) Generar exportable (CSV/PDF) ===
+API -> STORE : generarExportable(ternaId, formato=CSV/PDF)
+STORE --> API : urlDescarga
+
+API --> WEB : Confirmación {ternaId, urlDescarga}
+WEB --> Analista : Mostrar confirmación y enlace de descarga
+
+@enduml

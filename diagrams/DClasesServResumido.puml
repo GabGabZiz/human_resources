@@ -1,0 +1,78 @@
+@startuml Servicios_Sistema_horizontal
+title Servicios del Sistema — Diagrama de Clases (horizontal)
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype ortho
+skinparam nodesep 80
+skinparam ranksep 40
+
+skinparam class {
+  BorderColor #2F3A4B
+  BackgroundColor #F7FAFF
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #2F3A4B
+  BackgroundColor #EEF3FF
+}
+
+package "Servicios sincrónicos (API)" {
+  class ServicioRankingReglas {
+    +ordenarPostulaciones(convocatoriaId: UUID, filtros: Map, reglas: Map): List<Postulacion>
+  }
+  class ServicioReportes {
+    +embudoPorConvocatoria(convocatoriaId: UUID): Map
+    +tiemposPorEtapa(convocatoriaId: UUID): Map
+    +exportarTerna(ternaId: UUID, formato: String): String
+  }
+  class ServicioExportacion {
+    +exportarCSVPostulaciones(convocatoriaId: UUID, filtros: Map): String
+  }
+  class ServicioSeguridad {
+    +autenticar(usuario: String, secreto: String): boolean
+    +autorizar(usuarioId: UUID, permiso: String): boolean
+  }
+
+  ' Forzamos que queden en fila horizontal
+  ServicioRankingReglas -[hidden]- ServicioReportes
+  ServicioReportes -[hidden]- ServicioExportacion
+  ServicioExportacion -[hidden]- ServicioSeguridad
+}
+
+package "Procesos programados / utilitarios" {
+  class ServicioCargaLotes {
+    +importarPlanilla(rutaCSV_XLSX: String): ResultadoImportacion
+    +validarEstructura(ruta: String): ListaErrores
+  }
+  class ServicioNotificaciones {
+    +dispararPendientes(): int
+    +enviarCorreo(destino: String, asunto: String, cuerpo: String): boolean
+  }
+  class ServicioOCR {
+    +leerCamposMinimos(archivoRuta: String): Map
+    +extraerFechasYEntidad(archivoRuta: String): Map
+  }
+
+  ' Igual acá, fila horizontal abajo
+  ServicioCargaLotes -[hidden]- ServicioNotificaciones
+  ServicioNotificaciones -[hidden]- ServicioOCR
+}
+
+' Dependencias principales
+ServicioRankingReglas ..> Postulacion : «usa»
+ServicioReportes ..> Terna : «resume»
+ServicioExportacion ..> Postulacion : «genera CSV»
+ServicioSeguridad ..> Usuario : «control acceso»
+ServicioCargaLotes ..> Postulacion : «crea/actualiza lote»
+ServicioNotificaciones ..> Usuario : «avisa»
+ServicioOCR ..> HojaDeVida : «propone metadatos»
+
+' Stubs mínimos
+class Postulacion
+class Terna
+class Usuario
+class HojaDeVida
+
+@enduml

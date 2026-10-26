@@ -1,0 +1,51 @@
+@startuml DSecuencias3.puml
+title Cambio de estado con trazabilidad y reglas de transición
+
+actor Analista
+participant "Web (UI)" as WEB
+participant "API (HTTP)" as API
+participant "SrvValidación\nTransiciones" as SVAL
+participant "SrvReglas\n(Estado/Permisos)" as SRULES
+database  "Repositorio (DB)" as DB
+participant "Auditoría" as AUD
+participant "Correo" as MAIL
+
+' === 1) Solicitud desde UI ===
+Analista -> WEB : Solicitar cambio de estado → "EnRevision"
+WEB -> WEB : Validar entrada
+WEB -> API : PATCH /postulacion/{id}/estado {hacia, motivo}
+
+' === 2) Cargar contexto y validar transición ===
+API -> DB : SELECT Postulacion (estadoActual, convocatoriaId, titularId)
+DB  --> API : Datos de la postulación
+
+API -> SVAL : validarTransicion(estadoActual, hacia, usuario, convocatoriaId)
+SVAL -> SRULES : cargarReglas(convocatoriaId, rolUsuario)
+SRULES --> SVAL : Reglas aplicables (matriz de transición/permisos)
+SVAL --> API : ResultadoValidación {permitido|denegado, mensaje}
+
+API -> AUD : log(evento="state_change_request", idPost, desde=estadoActual, hacia, permitido, usuario)
+
+' === 3) Resultado denegado (retorno temprano, sin alt: documentado por mensaje) ===
+API --> WEB : Error de negocio (si permitido=false)
+WEB --> Analista : Mostrar motivo de rechazo
+' (El cliente detiene el flujo si hubo rechazo)
+
+' === 4) Persistencia de transición (solo si permitido=true) ===
+API -> DB : INSERT INTO TransicionEstado(desde,hacia,motivo,fecha,usuario,idPost)
+DB  --> API : transicionId
+API -> DB : UPDATE Postulacion SET estado=hacia, fechaRegistro=NOW()
+DB  --> API : UpdateOK
+
+' === 5) Auditoría y notificación (condicional) ===
+API -> AUD : log(evento="state_change_commit", idPost, transicionId, hacia, usuario)
+
+API -> MAIL : enviarAviso(plantilla="cambio_estado", destino=interesados)
+MAIL --> API : aceptado/cola
+' Nota: el envío es condicional según configuración de notificaciones/etapa
+
+' === 6) Respuesta al cliente ===
+API --> WEB : OK {idPost, estado=hacia, transicionId}
+WEB --> Analista : Confirmación de cambio aplicado
+
+@enduml

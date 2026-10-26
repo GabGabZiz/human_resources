@@ -1,0 +1,131 @@
+@startuml Proceso.puml
+!include header-printable.puml
+title Proceso de Reclutamiento — Diagrama de Clases
+
+' Stubs externos para relacionar sin re-definir
+class HojaDeVida <<externo>>
+class Candidato <<externo>>
+
+package "Proceso" {
+  enum EstadoPostulacion {
+    Recibida
+    EnRevision
+    Observada
+    Preseleccionada
+    EnTerna
+    Aprobada
+    Rechazada
+    Cerrada
+  }
+
+  class Convocatoria {
+    +id: UUID
+    +titulo: String
+    +unidad: String
+    +fechaPublicacion: Date
+    +estado: String
+    +requisitosMinimos: Text
+    --
+    +crear(datos): UUID
+    +obtenerPorId(id:UUID): Convocatoria
+    +actualizar(datos): void
+    +cerrar(): void
+    +esActiva(): boolean
+  }
+
+  class Postulacion {
+    +id: UUID
+    +fechaRecepcion: Date
+    +fechaRegistro: DateTime
+    +estado: EstadoPostulacion
+    +fuente: String
+    +puntajeReglas: Decimal
+    +observaciones: String
+    --
+    +crear(convocatoriaId:UUID, hojaId:UUID, datos): UUID
+    +obtenerPorId(id:UUID): Postulacion
+    +actualizar(datos): void
+    +eliminar(): void
+    +cambiarEstado(hacia:EstadoPostulacion, motivo:String): boolean
+    +esTransicionValida(hacia:EstadoPostulacion): boolean
+    +recalcularPuntaje(): Decimal
+    +adjuntarDocumento(doc:DocumentoAdjunto): void
+    +asignarEtiqueta(et:Etiqueta): void
+    +removerEtiqueta(et:Etiqueta): void
+  }
+
+  class DocumentoAdjunto {
+    +id: UUID
+    +tipo: String
+    +nombre: String
+    +url: String
+    +hash: String
+    +fecha: DateTime
+    --
+    +crear(postulacionId:UUID, datos): UUID
+    +obtenerPorPostulacion(postulacionId:UUID): List~DocumentoAdjunto~
+    +actualizar(datos): void
+    +eliminar(): void
+    +calcularHash(): String
+    +obtenerUrlFirmada(segundos:int): String
+  }
+
+  class Etiqueta {
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    +colorHex: String
+    --
+    +crear(nombre:String, descripcion:String, colorHex:String): UUID
+    +obtenerPorId(id:UUID): Etiqueta
+    +actualizar(datos): void
+    +eliminar(): void
+    +esValida(): boolean
+  }
+
+  class TransicionEstado {
+    +id: UUID
+    +desde: EstadoPostulacion
+    +hacia: EstadoPostulacion
+    +motivo: String
+    +fecha: DateTime
+    --
+    +registrar(postulacionId:UUID, desde:EstadoPostulacion, hacia:EstadoPostulacion, motivo:String): UUID
+    +describe(): String
+  }
+
+  class Terna {
+    +id: UUID
+    +fechaGeneracion: DateTime
+    +comentarios: String
+    --
+    +crear(convocatoriaId:UUID, comentarios:String): UUID
+    +obtenerPorId(id:UUID): Terna
+    +agregar(postulacionId:UUID): void
+    +quitar(postulacionId:UUID): void
+    +exportarCSV(): String
+  }
+
+  class TernaItem {
+    +id: UUID
+    +comentario: String
+    +puntaje: Decimal
+    --
+    +crear(ternaId:UUID, postulacionId:UUID, puntaje:Decimal, comentario:String): UUID
+    +actualizar(datos): void
+    +eliminar(): void
+    +resumen(): String
+  }
+}
+
+' Relaciones (con stubs externos)
+Candidato "1" -- "0..*" HojaDeVida
+Convocatoria "1" -- "0..*" Postulacion
+HojaDeVida "1" -- "0..*" Postulacion : titular
+Postulacion "1" -- "0..*" DocumentoAdjunto
+Postulacion "1" -- "0..*" TransicionEstado
+Terna "1" -- "1..*" TernaItem
+TernaItem "*" -- "1" Postulacion
+Postulacion "0..*" -- "0..*" Etiqueta
+
+@enduml

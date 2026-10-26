@@ -1,0 +1,158 @@
+@startuml C4_Code
+!pragma layout smetana
+
+title C4 - Nivel 4: Mapa de código objetivo del sistema completo
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ArrowColor #455A64
+skinparam ArrowFontColor #263238
+skinparam ArrowFontSize 10
+skinparam noteBackgroundColor #EEF6FC
+skinparam noteBorderColor #6A94B8
+skinparam componentStyle rectangle
+skinparam component {
+  BorderColor #3D6F8F
+  BackgroundColor #FFFFFF
+  FontColor #102A43
+  RoundCorner 9
+}
+skinparam package {
+  BorderColor #6A94B8
+  BackgroundColor #F7FBFF
+  FontColor #102A43
+  RoundCorner 12
+}
+skinparam database {
+  BorderColor #527DA3
+  BackgroundColor #C9DFF0
+  FontColor #102A43
+}
+skinparam folder {
+  BorderColor #6A94B8
+  BackgroundColor #EAF4FB
+  FontColor #102A43
+}
+
+package "bo.ucb.rrhh.reclutamiento" as ROOT {
+
+  package "interfaces - puntos de entrada" as INTERFACES #EAF4FB {
+    component "interfaces.rest.auth\n\nAuthController\nUsuarioController\nRolController" as I_AUTH #A9D0F5
+    component "interfaces.rest.cv\n\nCandidatoController\nHojaDeVidaController\nDocumentoController" as I_CV #A9D0F5
+    component "interfaces.rest.reclutamiento\n\nConvocatoriaController\nPostulacionController\nEtapaController\nTernaController" as I_PROCESS #A9D0F5
+    component "interfaces.rest.seleccion\n\nBusquedaController\nRankingController\nEtiquetaController" as I_SELECTION #A9D0F5
+    component "interfaces.rest.analitica\n\nIndicadorController\nReporteController\nExportacionController" as I_ANALYTICS #A9D0F5
+    component "interfaces.rest.gobierno\n\nAuditoriaController\nCatalogoController\nRetencionController" as I_GOV #A9D0F5
+    component "interfaces.jobs\n\nImportacionJob\nNotificacionJob\nRetencionJob" as I_JOBS #BEDCF2
+    component "interfaces.rest.common\n\nRequest / Response DTO\nMapper\nGlobalExceptionHandler" as I_COMMON #DCECF8
+  }
+
+  package "application - casos de uso y orquestación" as APPLICATION #E3F0FA {
+    component "application.seguridad\n\nAutenticacionService\nSesionService\nUsuarioService\nAutorizacionService" as A_AUTH #C7E0F4
+    component "application.cv\n\nCandidatoService\nHojaDeVidaService\nMetadatosService\nDocumentoService" as A_CV #C7E0F4
+    component "application.ingesta\n\nImportacionService\nOcrService\nValidacionService\nDuplicadosService\n\nOCR propone; una persona confirma" as A_INGEST #C7E0F4
+    component "application.reclutamiento\n\nConvocatoriaService\nPostulacionService\nFlujoService\nTernaService" as A_PROCESS #C7E0F4
+    component "application.seleccion\n\nBusquedaService\nRankingService\nEtiquetaService\n\nRanking explicable; no decide" as A_SELECTION #C7E0F4
+    component "application.analitica\n\nIndicadoresService\nReportesService\nExportacionService" as A_ANALYTICS #C7E0F4
+    component "application.notificacion\n\nNotificacionService\nPlantillaService" as A_NOTIFY #C7E0F4
+    component "application.gobierno\n\nAuditoriaService\nCatalogoService\nRetencionService" as A_GOV #C7E0F4
+  }
+
+  package "domain - modelo y reglas sin dependencias técnicas" as DOMAIN #EDF6FC {
+    component "domain.identidad\n\nUsuario, Rol, Permiso, Sesion\nPoliticaBloqueo" as D_AUTH #DCECF8
+    component "domain.cv\n\nCandidato, HojaDeVida, Formación,\nExperiencia, Habilidad, Referencia\n\nSolo se conserva la versión vigente" as D_CV #DCECF8
+    component "domain.reclutamiento\n\nConvocatoria, Postulacion, Estado,\nTransicionEstado, DocumentoAdjunto,\nEtiqueta, Terna, TernaItem" as D_PROCESS #DCECF8
+    component "domain.seleccion\n\nReglaRanking, Criterio, Filtro,\nResultadoRanking, ExplicacionPuntaje" as D_SELECTION #DCECF8
+    component "domain.ingesta\n\nLoteImportacion, FilaImportacion,\nErrorImportacion, MetadatoPropuesto" as D_INGEST #DCECF8
+    component "domain.gobierno\n\nEventoAuditoria, PoliticaRetencion,\nCatalogo, ValorCatalogo" as D_GOV #DCECF8
+  }
+
+  package "application.port.out - contratos de salida" as PORTS #E6F1FA {
+    component "Repositorios\n\nUsuarioRepository\nCandidatoRepository\nHojaDeVidaRepository\nConvocatoriaRepository\nPostulacionRepository\nTernaRepository\nAuditoriaRepository\nCatalogoRepository" as P_REPOSITORIES #D2E5F3
+    component "Gateways y procesos\n\nDocumentoStorage\nOcrGateway\nMailGateway\nExportGateway\nJobScheduler\nClockProvider" as P_GATEWAYS #D2E5F3
+  }
+
+  package "infrastructure - implementaciones técnicas" as INFRASTRUCTURE #EAF2F8 {
+    component "infrastructure.persistence.jpa\n\nJpaEntity + SpringDataRepository\nJpa*RepositoryAdapter\nDomainPersistenceMapper" as X_JPA #C6DAE9
+    component "infrastructure.security\n\nSpringSecurityConfig\nPasswordEncoderAdapter\nSessionAuthenticationAdapter" as X_SECURITY #C6DAE9
+    component "infrastructure.document\n\nRepositorioDocumentalAdapter\nControlAccesoDocumento" as X_DOCUMENT #C6DAE9
+    component "infrastructure.ocr\n\nOcrProviderAdapter\nOcrResultMapper" as X_OCR #C6DAE9
+    component "infrastructure.batch\n\nImportacionBatchAdapter\nJobSchedulerAdapter\nErrorReportWriter" as X_BATCH #C6DAE9
+    component "infrastructure.mail\n\nCorreoInstitucionalAdapter\nPlantillaNotificacion" as X_MAIL #C6DAE9
+    component "infrastructure.export\n\nCsvExportAdapter\nPdfExportAdapter" as X_EXPORT #C6DAE9
+    component "infrastructure.config\n\nOpenApiConfig\nAsyncConfig\nPersistenceConfig\nObservabilityConfig" as X_CONFIG #C6DAE9
+  }
+
+  package "shared - utilidades transversales estables" as SHARED #F1F7FB {
+    component "shared.kernel\n\nDomainException, ValidationResult,\nPageQuery, PageResult, Identificador,\nCurrentUser" as S_KERNEL #E2EDF5
+  }
+}
+
+database "PostgreSQL" as DB
+folder "Repositorio documental\nPDF / imagen" as FILES
+component "Motor OCR\nlocal o servicio" as OCR_ENGINE #E3EFF8
+component "Correo institucional\nSMTP / API" as EMAIL #E3EFF8
+
+' Entradas hacia casos de uso
+I_AUTH -down-> A_AUTH
+I_CV -down-> A_CV
+I_CV -down-> A_INGEST : Propone y valida\nmetadatos
+I_PROCESS -down-> A_PROCESS
+I_SELECTION -down-> A_SELECTION
+I_ANALYTICS -down-> A_ANALYTICS
+I_GOV -down-> A_GOV
+I_JOBS -down-> A_INGEST
+I_JOBS -down-> A_GOV
+I_JOBS -down-> A_NOTIFY : Alertas por hitos / SLA
+I_COMMON ..> I_AUTH
+I_COMMON ..> I_CV
+I_COMMON ..> I_PROCESS
+
+' Casos de uso hacia el dominio
+A_AUTH -down-> D_AUTH
+A_CV -down-> D_CV
+A_INGEST -down-> D_INGEST
+A_INGEST -down-> D_CV : Construye datos\nnormalizados
+A_PROCESS -down-> D_PROCESS
+A_PROCESS -down-> D_CV : Vincula la hoja de vida
+A_SELECTION -down-> D_SELECTION
+A_SELECTION -down-> D_PROCESS : Evalúa postulaciones
+A_ANALYTICS -down-> D_PROCESS : Calcula indicadores
+A_NOTIFY -down-> D_PROCESS : Consulta hitos y plazos
+A_GOV -down-> D_GOV
+
+' Dependencias técnicas permitidas mediante puertos
+APPLICATION -down..> PORTS : Solo depende de interfaces
+INFRASTRUCTURE -up..> PORTS : Implementa los contratos
+X_JPA -down..> DB
+X_DOCUMENT -down..> FILES
+X_OCR -down..> OCR_ENGINE
+X_MAIL -down..> EMAIL
+
+' Reglas transversales
+INTERFACES ..> SHARED
+APPLICATION ..> SHARED
+DOMAIN ..> SHARED
+INFRASTRUCTURE ..> SHARED
+
+note top of ROOT
+  Estructura objetivo para src/main/java.
+  Cada bloque muestra el paquete recomendado y sus tipos principales.
+  Los controladores no acceden directamente a JPA ni a servicios externos.
+end note
+
+legend bottom
+  |= Color |= Ubicación y responsabilidad |
+  |<#A9D0F5> | interfaces: entrada HTTP |
+  |<#BEDCF2> | interfaces.jobs: entrada programada |
+  |<#C7E0F4> | application: casos de uso |
+  |<#DCECF8> | domain: entidades y reglas puras |
+  |<#D2E5F3> | application.port.out: contratos |
+  |<#C6DAE9> | infrastructure: adaptadores técnicos |
+  |<#E2EDF5> | shared: tipos transversales estables |
+endlegend
+
+@enduml

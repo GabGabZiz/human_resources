@@ -1,0 +1,23 @@
+' ===== Export-friendly header =====
+skinparam BackgroundColor white
+skinparam shadowing false
+skinparam dpi 300
+skinparam defaultFontName Arial
+left to right direction
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F3A4B
+  RoundCorner 8
+  FontSize 14
+  AttributeFontSize 12
+}
+skinparam package {
+  BackgroundColor #FAFBFF
+  BorderColor #2F3A4B
+  FontSize 14
+}
+skinparam ArrowColor #1F2A44
+skinparam ArrowThickness 1.2
+skinparam linetype ortho
+title
+end title

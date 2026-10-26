@@ -1,0 +1,63 @@
+@startuml DSecuebencias1
+title Importar postulaciones desde plantilla (validación, alta y reporte)
+
+actor Analista
+participant "Web (UI)" as WEB
+participant "API (HTTP)" as API
+participant "SrvImportación" as SVCIMP
+participant "SrvValidación" as SVCVAL
+participant "SrvMatching" as SVCMATCH
+database  "Repositorio (DB)" as DB
+participant "Auditoría" as AUD
+participant "Almacén de archivos" as STORE
+
+' 1) Selección y envío del archivo
+Analista -> WEB : Seleccionar plantilla CSV/XLSX
+WEB -> WEB : Validar entrada
+WEB -> API : POST /importar {archivo}
+
+' 2) Recepción y preparación del archivo
+API -> STORE : Guardar archivo temporal
+STORE --> API : Ruta temporal
+API -> SVCIMP : iniciarImport(rutaTemporal, convocatoriaId, usuarioId)
+
+' 3) Validación de cabecera/estructura
+SVCIMP -> SVCVAL : validarCabecera(rutaTemporal)
+SVCVAL --> SVCIMP : resultadoCabecera {ok/errores}
+SVCIMP -> AUD : log(evento="import_header_check", detalle=resultadoCabecera)
+
+' Si hay errores de cabecera, el servicio construye reporte y retorna (sin alt/loop, solo secuencia)
+SVCIMP -> STORE : generarCSVErroresCabecera(errores)
+STORE --> SVCIMP : urlCSVErroresCabecera
+SVCIMP --> API : ImportResult {total=0, creados=0, actualizados=0, erroresCabecera, urlCSVErroresCabecera}
+API --> WEB : Mostrar resumen (errores de cabecera)
+... Fin temprano si hubo errores de cabecera (flujo documentado por el servicio) ...
+
+' 4) Parse y prechequeo de filas (sin representar bucle, el servicio hace la iteración internamente)
+SVCIMP -> SVCVAL : validarFilas(rutaTemporal)
+SVCVAL --> SVCIMP : resultadoFilas {okParciales, listaErroresFila}
+SVCIMP -> AUD : log(evento="import_row_scan", totOk, totErrores)
+
+' 5) Carga transaccional por filas “internamente”
+SVCIMP -> SVCMATCH : prepararCoincidencia(criterios=doc/email)
+SVCMATCH --> SVCIMP : Resultado preparacion
+
+SVCIMP -> DB : upsertCandidatosYPostulaciones(desde=okParciales)
+DB --> SVCIMP : {creados, actualizados, idsAfectados}
+
+' 6) Validaciones de coherencia de negocio
+SVCIMP -> SVCVAL : validarCoherencia(idsAfectados)
+SVCVAL --> SVCIMP : {coherenciaOK, incoherencias}
+SVCIMP -> AUD : log(evento="import_consistency_check", incoherencias)
+
+' 7) Registro de auditoría por cada resultado (sin alt/loop: el servicio hace el fan-out internamente)
+SVCIMP -> AUD : log(evento="import_create_update", conteo={creados/actualizados})
+SVCIMP -> STORE : generarCSVErroresFilas(listaErroresFila, incoherencias)
+STORE --> SVCIMP : urlCSVErroresFilas
+
+' 8) Resumen al cliente
+SVCIMP --> API : ImportResult {total, creados, actualizados, errores=|lista|, urlCSVErroresFilas}
+API --> WEB : Resumen + enlace a CSV de errores
+WEB --> Analista : Mostrar resultado y enlace de descarga
+
+@enduml

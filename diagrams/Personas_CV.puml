@@ -1,0 +1,278 @@
+@startuml Personas_CV_ordenado
+title Personas y CV 
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BorderColor #2F3A4B
+  BackgroundColor #F7FAFF
+}
+skinparam package {
+  BorderColor #2F3A4B
+  BackgroundColor #EEF3FF
+}
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 80
+
+' ===== Centro (ancla) =====
+class Candidato {
+  +id: UUID
+  +primerApellido: String
+  +segundoApellido: String
+  +nombres: String
+  +apellidoCasada: String
+  +tipoDoc: String
+  +nroDoc: String
+  +expedidoEn: String
+  +genero: String
+  +estadoCivil: String
+  +fechaNacimiento: Date
+  +lugarNacimiento: String
+  +nacionalidad: String
+  +direccion: String
+  +zona: String
+  +gestora: String
+  +telefonoDomicilio: String
+  +telefonoMovil: String
+  +correo: String
+  --
+    +crear(datos): UUID
+    +obtenerPorId(id:UUID): Candidato
+    +actualizar(datos): void
+    +eliminar(): void
+    +nombreCompleto(): String
+    +validarIdentidad(): boolean
+}
+class HojaDeVida {
+  +id: UUID
+  +version: Integer
+  +fechaCreacion: DateTime
+  +fuente: String
+  +hashContenido: String
+  +comentarios: String
+  ---
+    +crear(candidatoId:UUID, fuente:String): UUID
+    +obtenerPorId(id:UUID): HojaDeVida
+    +actualizar(datos): void
+    +eliminar(): void
+    +clonarComoNuevaVersion(): HojaDeVida
+    +generarHash(): String
+    +esCompleta(): boolean
+}
+Candidato "1" -- "0..*" HojaDeVida : posee
+
+' ===== FILA 1 — Formación / Datos actuales =====
+package "Formación y datos actuales" {
+  together {
+    class GradoAcademico {
+      +id: UUID
+      +titulo: String
+      +institucion: String
+      +grado: String
+      +fechaTitulacion: Date
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~GradoAcademico~
+      +actualizar(datos): void
+      +eliminar(): void
+      +esPostgrado(): boolean
+    }
+    class IdiomaCompetencia {
+      +id: UUID
+      +idioma: String
+      +lee: String
+      +escribe: String
+      +habla: String
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~IdiomaCompetencia~
+      +actualizar(datos): void
+      +eliminar(): void
+      +nivelGeneral(): String
+    }
+    class EmpleoActual {
+      +id: UUID
+      +entidad: String
+      +cargo: String
+      +telefonoOficina: String
+      +direccionTrabajo: String
+      +fechaIncorporacion: Date
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): EmpleoActual
+      +actualizar(datos): void
+      +eliminar(): void
+      +antiguedadEnAnios(): int
+    }
+  }
+}
+HojaDeVida *-- GradoAcademico
+HojaDeVida *-- IdiomaCompetencia
+HojaDeVida *-- EmpleoActual
+
+' ===== FILA 2 — Experiencia =====
+package "Experiencia" {
+  together {
+    class ExperienciaProfesional {
+      +id: UUID
+      +inicioEjercicioProfesional: Date
+      +lugarTrabajo: String
+      +cargo: String
+      +desde: Date
+      +hasta: Date
+      +respaldado: Boolean
+       --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~ExperienciaProfesional~
+      +actualizar(datos): void
+      +eliminar(): void
+      +mesesTotales(): int
+      +enCurso(): boolean
+    }
+    class ExperienciaDocente {
+      +id: UUID
+      +inicioDocenciaGeneral: Date
+      +inicioDocenciaUCB: Date
+      +asignatura: String
+      +universidad: String
+      +desde: Date
+      +hasta: Date
+      +respaldado: Boolean
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~ExperienciaDocente~
+      +actualizar(datos): void
+      +eliminar(): void
+      +mesesTotales(): int
+      +enCurso(): boolean
+    }
+    class CursoSeminarioImpartido {
+      +id: UUID
+      +titulo: String
+      +institucion: String
+      +lugarPais: String
+      +fecha: Date
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~CursoSeminarioImpartido~
+      +actualizar(datos): void
+      +eliminar(): void
+      +esReciente(umbralAnios:int): boolean
+    }
+  }
+}
+HojaDeVida *-- ExperienciaProfesional
+HojaDeVida *-- ExperienciaDocente
+HojaDeVida *-- CursoSeminarioImpartido
+
+' ===== FILA 3 — Producción / Proyectos =====
+package "Producción y proyectos" {
+  together {
+    class Publicacion {
+      +id: UUID
+      +titulo: String
+      +lugarPublicacion: String
+      +fecha: Date
+      +tipo: String
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~Publicacion~
+      +actualizar(datos): void
+      +eliminar(): void
+      +citarAPA(): String
+    }
+    class ConsultoriaInvestigacion {
+      +id: UUID
+      +titulo: String
+      +organismoContratante: String
+      +tipo: String
+      +fecha: Date
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~ConsultoriaInvestigacion~
+      +actualizar(datos): void
+      +eliminar(): void
+      +esConsultoria(): boolean
+    }
+  }
+}
+HojaDeVida *-- Publicacion
+HojaDeVida *-- ConsultoriaInvestigacion
+
+' ===== FILA 4 — Méritos y afiliaciones =====
+package "Méritos y afiliaciones" {
+  together {
+    class Distincion {
+      +id: UUID
+      +tipoDistincion: String
+      +clase: String
+      +institucion: String
+      +lugar: String
+      +fecha: Date
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~Distincion~
+      +actualizar(datos): void
+      +eliminar(): void
+      +descripcionCorta(): String
+    }
+    class Afiliacion {
+      +id: UUID
+      +institucion: String
+      +condicion: String
+      +fecha: Date
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~Afiliacion~
+      +actualizar(datos): void
+      +eliminar(): void
+      +antiguedadEnAnios(): int
+    }
+  }
+}
+HojaDeVida *-- Distincion
+HojaDeVida *-- Afiliacion
+
+' ===== FILA 5 — Referencias y declaraciones =====
+package "Referencias y declaraciones" {
+  together {
+    class ReferenciaLaboral {
+      +id: UUID
+      +nombreCompleto: String
+      +cargo: String
+      +institucion: String
+      +relacionLaboral: String
+      +telefono: String
+      +correo: String
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): List~ReferenciaLaboral~
+      +actualizar(datos): void
+      +eliminar(): void
+      +validarContacto(): boolean
+    }
+    class IncompatibilidadDeclarada {
+      +id: UUID
+      +tieneParientesEnUCB: Boolean
+      +nombrePariente: String
+      +cargoPariente: String
+      +añoIngresoPariente: Integer
+      --
+      +crear(hojaId:UUID, datos): UUID
+      +obtenerPorHoja(hojaId:UUID): IncompatibilidadDeclarada
+      +actualizar(datos): void
+      +eliminar(): void
+      +hayIncompatibilidad(): boolean
+    }
+  }
+}
+HojaDeVida *-- ReferenciaLaboral
+HojaDeVida *-- IncompatibilidadDeclarada
+
+note right of HojaDeVida
+  Raíz del CV (snapshot). Agrupa todas las secciones.
+  El layout usa filas temáticas y líneas ortogonales
+  para minimizar cruces sin alterar contenido.
+end note
+@enduml
