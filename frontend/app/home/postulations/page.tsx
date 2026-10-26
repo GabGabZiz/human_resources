@@ -143,20 +143,15 @@ export default function PostulationsPage() {
             actions={[
               {
                 label: "Ver detalles",
-                onClick: () => alert(`Ver: ${row.candidateName}`),
+                onClick: () => router.push(`/home/postulations/${row.id}`),
               },
               {
                 label: "Cambiar estado",
-                onClick: () => alert(`Cambiar estado: ${row.candidateName}`),
+                onClick: () => router.push(`/home/postulations/${row.id}?action=stage`),
               },
               {
                 label: "Ver currículo",
-                onClick: () => alert(`Ver CV: ${row.candidateName}`),
-              },
-              {
-                label: "Eliminar",
-                onClick: () => alert(`Eliminar: ${row.candidateName}`),
-                danger: true,
+                onClick: () => router.push(`/home/candidates?search=${encodeURIComponent(row.candidateName)}`),
               },
             ]}
           />
@@ -175,6 +170,10 @@ export default function PostulationsPage() {
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
           Postulaciones
         </h1>
+        <Button onClick={() => router.push("/home/postulations/intake")}>
+          <span aria-hidden="true" className="text-lg leading-none">+</span>
+          Ingresar postulaciones
+        </Button>
       </div>
 
       {/* Search + filter bar */}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 // Each nav item: label shown + the route it links to + optional icon name
 interface NavItem {
@@ -187,6 +188,21 @@ const icons = {
       />
     </svg>
   ),
+  retention: (
+    <svg
+      className="w-4 h-4"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M6 3h12M6 21h12M8 3v4a4 4 0 001.172 2.828L12 12.657l2.828-2.829A4 4 0 0016 7V3M8 21v-4a4 4 0 011.172-2.828L12 11.343l2.828 2.829A4 4 0 0116 17v4"
+      />
+    </svg>
+  ),
   /*   ajustes: (
     <svg
       className="w-4 h-4"
@@ -255,7 +271,7 @@ const NAV_SECTIONS: NavSection[] = [
         icon: icons.candidatos,
       },
       {
-        label: "Postulación",
+        label: "Postulaciones",
         href: "/home/postulations",
         icon: icons.postulacion,
       },
@@ -271,15 +287,20 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         label: "Resumen",
-        href: "/home/dashboard/summary",
+        href: "/home/dashboard/overview",
         icon: icons.resumen,
       },
       {
+        label: "Evaluación y ranking",
+        href: "/home/evaluations",
+        icon: icons.dashboard,
+      },
+      {
         label: "Creación de Ternas",
-        href: "/dashboard/ternas/crear",
+        href: "/home/trios/create",
         icon: icons.hojas,
       },
-      { label: "Ternas", href: "/home/dashboard/trios", icon: icons.ternas },
+      { label: "Ternas", href: "/home/trios", icon: icons.ternas },
     ],
   },
   {
@@ -287,10 +308,11 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         label: "Control de Acceso",
-        href: "/home/access",
+        href: "/home/access-management",
         icon: icons.control,
       },
-      { label: "Logs", href: "/home/logs", icon: icons.logs },
+      { label: "Auditoría", href: "/home/audit", icon: icons.logs },
+      { label: "Retención", href: "/home/retention", icon: icons.retention },
       /* { label: "Ajustes", href: "/home/settings", icon: icons.ajustes }, */
     ],
   },
@@ -298,11 +320,17 @@ const NAV_SECTIONS: NavSection[] = [
 
 const BOTTOM_ITEMS = [
   { label: "Ayuda", href: "/dashboard/ayuda", icon: icons.help },
-  { label: "Log out", href: "/auth/login", icon: icons.logout },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { logout } = useAuth();
+
+  function handleLogout() {
+    logout();
+    router.replace("/auth/login");
+  }
 
   return (
     <aside
@@ -368,6 +396,14 @@ export default function Sidebar() {
             {item.label}
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-all duration-150"
+        >
+          <span className="text-gray-400">{icons.logout}</span>
+          Cerrar sesión
+        </button>
       </div>
     </aside>
   );

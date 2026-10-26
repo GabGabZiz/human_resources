@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo } from "react";
 import { AppShell } from "@/components/layout";
 import { Button } from "@/components/ui";
-import { User } from "@/types";
+import { useAuth } from "@/components/auth/AuthProvider";
+import RequireAuth from "@/components/auth/RequireAuth";
 
 // ─── Upload Modal ──────────────────────────────────────────────────────────────
 // A simple modal overlay — like a sliding drawer that covers the screen dimly
@@ -514,19 +514,16 @@ function IconUsers() {
 }
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
-export default function CandidatosPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+export default function DashboardPage() {
+  return (
+    <RequireAuth>
+      <DashboardContent />
+    </RequireAuth>
+  );
+}
 
-  // Load user from localStorage — like reading the session badge at the door
-  useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (!stored) {
-      router.push("/auth/login");
-      return;
-    }
-    setUser(JSON.parse(stored));
-  }, [router]);
+function DashboardContent() {
+  const { user } = useAuth();
 
   const stats = useMemo(
     () => [

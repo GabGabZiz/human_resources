@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { InputField, Button, Divider } from "@/components/ui";
 import { LoginPayload, AuthResponse } from "@/types";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { setSession } = useAuth();
   const [form, setForm] = useState<LoginPayload>({ email: "", password: "" });
   const [errors, setErrors] = useState<Partial<LoginPayload>>({});
   const [loading, setLoading] = useState(false);
@@ -29,12 +31,17 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data: AuthResponse = await res.json();
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      const data = (await res.json()) as AuthResponse & { message?: string };
+      if (!res.ok) throw new Error(data.message ?? "No fue posible ingresar.");
+      setSession(data);
       router.push("/home/candidates");
-    } catch {
-      setErrors({ email: "Error al iniciar sesión. Intente nuevamente." });
+    } catch (error) {
+      setErrors({
+        email:
+          error instanceof Error
+            ? error.message
+            : "Error al iniciar sesión. Intente nuevamente.",
+      });
     } finally {
       setLoading(false);
     }

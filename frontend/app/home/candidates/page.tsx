@@ -186,8 +186,14 @@ export default function CandidatosPage() {
         <div className="flex justify-end">
           <ActionMenu
             actions={[
-              { label: "Ver perfil", onClick: () => alert(`Ver: ${row.name}`) },
-              { label: "Editar", onClick: () => alert(`Editar: ${row.name}`) },
+              {
+                label: "Ver perfil",
+                onClick: () => router.push(`/home/candidates/${row.id}`),
+              },
+              {
+                label: "Editar",
+                onClick: () => router.push(`/home/candidates/${row.id}?edit=true`),
+              },
               {
                 label: "Eliminar",
                 onClick: () => alert(`Eliminar: ${row.name}`),
@@ -210,22 +216,30 @@ export default function CandidatosPage() {
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
           Candidatos
         </h1>
-        <Button onClick={() => setShowUpload(true)}>
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => router.push("/home/candidates/duplicates")}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-          Subir Documento
-        </Button>
+            Revisar duplicados
+          </Button>
+          <Button onClick={() => setShowUpload(true)}>
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Importar candidatos
+          </Button>
+        </div>
       </div>
 
       {/* Search + filter bar */}

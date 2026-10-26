@@ -9,6 +9,13 @@ const MOCK_USERS: User[] = [
     role: "manager",
     avatarUrl: "https://i.pravatar.cc/40?img=12",
   },
+  {
+    id: "user-admin-001",
+    fullName: "Gabriela Zulema Britta Zizold",
+    email: "gabriela.zizold@ucb.edu.bo",
+    role: "admin",
+    avatarUrl: "https://i.pravatar.cc/40?img=47",
+  },
 ];
 
 export function mockSignUp(payload: SignUpPayload): AuthResponse {

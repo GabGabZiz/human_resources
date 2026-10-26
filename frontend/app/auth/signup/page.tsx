@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { InputField, Button, Divider } from "@/components/ui";
 import { SignUpPayload, AuthResponse } from "@/types";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { setSession } = useAuth();
   const [form, setForm] = useState<SignUpPayload>({
     fullName: "",
     email: "",
@@ -35,12 +37,17 @@ export default function SignUpPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data: AuthResponse = await res.json();
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      const data = (await res.json()) as AuthResponse & { message?: string };
+      if (!res.ok) throw new Error(data.message ?? "No fue posible crear la cuenta.");
+      setSession(data);
       router.push("/home/candidates");
-    } catch {
-      setErrors({ email: "Error al crear cuenta. Intente nuevamente." });
+    } catch (error) {
+      setErrors({
+        email:
+          error instanceof Error
+            ? error.message
+            : "Error al crear cuenta. Intente nuevamente.",
+      });
     } finally {
       setLoading(false);
     }
