@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:8080
+
+### Obtener especificación OpenAPI en JSON - esperado: 200 OK
+GET {{baseUrl}}/v3/api-docs
+Accept: application/json
+
+### Abrir punto de entrada de Swagger UI - esperado: 302 Redirect
+GET {{baseUrl}}/swagger-ui.html
+
+### Preflight desde frontend Vite permitido - esperado: 200 OK
+OPTIONS {{baseUrl}}/api/candidates
+Origin: http://localhost:5173
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: Content-Type, Authorization
+
+### Preflight desde origen no configurado - esperado: 403 Forbidden
+OPTIONS {{baseUrl}}/api/candidates
+Origin: https://untrusted.example
+Access-Control-Request-Method: GET

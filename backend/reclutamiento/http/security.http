@@ -1,0 +1,89 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+@adminUsername = admin.local
+@adminPassword = Cambiar123!
+
+### Configurar el primer administrador - esperado la primera vez: 201 Created
+# @name setupAdmin
+POST {{baseUrl}}/api/setup/admin
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstName": "Administrador",
+  "lastName": "Local",
+  "username": "{{adminUsername}}",
+  "email": "admin.local@example.com",
+  "password": "{{adminPassword}}"
+}
+
+### Comprobar autenticación - esperado: 200 OK
+GET {{baseUrl}}/api/auth/me
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Accept: application/json
+
+### Listar tipos de usuario - esperado: 200 OK
+GET {{baseUrl}}/api/user-types
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Accept: application/json
+
+### Crear tipo de usuario auxiliar - esperado: 201 Created
+# @name createSecurityType
+POST {{baseUrl}}/api/user-types
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "name": "AUDITOR_LOCAL",
+  "description": "Tipo auxiliar para probar la administración de usuarios",
+  "status": true
+}
+
+### Crear usuario auxiliar - esperado: 201 Created
+# @name createSecurityUser
+POST {{baseUrl}}/api/users
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "userTypeId": {{createSecurityType.response.body.$.id}},
+  "firstName": "Usuario",
+  "lastName": "Auditor",
+  "username": "auditor.local",
+  "email": "auditor.local@example.com",
+  "gender": "NO_ESPECIFICADO",
+  "password": "Auditor123!",
+  "status": true
+}
+
+### Consultar usuario sin exponer su contraseña - esperado: 200 OK
+GET {{baseUrl}}/api/users/{{createSecurityUser.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Accept: application/json
+
+### Actualizar usuario y contraseña - esperado: 200 OK
+PUT {{baseUrl}}/api/users/{{createSecurityUser.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "userTypeId": {{createSecurityType.response.body.$.id}},
+  "firstName": "Usuario",
+  "lastName": "Auditor Actualizado",
+  "username": "auditor.local",
+  "email": "auditor.actualizado@example.com",
+  "gender": "NO_ESPECIFICADO",
+  "password": "NuevaClave123!",
+  "status": true
+}
+
+### Eliminar usuario auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/users/{{createSecurityUser.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+
+### Eliminar tipo auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/user-types/{{createSecurityType.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}

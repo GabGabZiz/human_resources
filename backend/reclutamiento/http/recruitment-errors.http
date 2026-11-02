@@ -1,0 +1,161 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Fechas incoherentes - esperado: 400 Bad Request
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Convocatoria inválida",
+  "description": "Prueba de validación",
+  "requirements": "Ninguno",
+  "unit": "Pruebas",
+  "publicationDate": "2026-06-01",
+  "deadline": "2026-05-01",
+  "state": "draft"
+}
+
+### Estado de convocatoria desconocido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Convocatoria inválida",
+  "description": "Prueba de validación",
+  "requirements": "Ninguno",
+  "unit": "Pruebas",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "published"
+}
+
+### Crear candidato auxiliar - esperado: 201 Created
+# @name createCandidateForRecruitmentErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Mendoza",
+  "names": "Diego",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-08-20"
+}
+
+### Crear currículum auxiliar - esperado: 201 Created
+# @name createResumeForRecruitmentErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForRecruitmentErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV auxiliar"
+}
+
+### Crear convocatoria en borrador - esperado: 201 Created
+# @name createDraftCallForErrors
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Convocatoria auxiliar",
+  "description": "Pruebas de errores",
+  "requirements": "Experiencia demostrable",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "draft"
+}
+
+### Postular a convocatoria en borrador - esperado: 409 Conflict
+POST {{baseUrl}}/api/calls/{{createDraftCallForErrors.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForRecruitmentErrors.response.body.$.id}},
+  "receptionDate": "2025-01-15",
+  "source": "Portal web"
+}
+
+### Abrir convocatoria auxiliar - esperado: 200 OK
+PUT {{baseUrl}}/api/calls/{{createDraftCallForErrors.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Convocatoria auxiliar",
+  "description": "Pruebas de errores",
+  "requirements": "Experiencia demostrable",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Crear postulación válida - esperado: 201 Created
+# @name createPostulationForErrors
+POST {{baseUrl}}/api/calls/{{createDraftCallForErrors.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForRecruitmentErrors.response.body.$.id}},
+  "receptionDate": "2025-01-15",
+  "source": "Portal web"
+}
+
+### Repetir la misma postulación - esperado: 409 Conflict
+POST {{baseUrl}}/api/calls/{{createDraftCallForErrors.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForRecruitmentErrors.response.body.$.id}},
+  "receptionDate": "2025-01-15",
+  "source": "Portal web"
+}
+
+### Saltar de received a approved - esperado: 409 Conflict
+POST {{baseUrl}}/api/postulations/{{createPostulationForErrors.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "state": "approved",
+  "motive": "Transición no permitida"
+}
+
+### Estado de postulación desconocido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/postulations/{{createPostulationForErrors.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "state": "pending"
+}
+
+### Eliminar convocatoria con una postulación - esperado: 409 Conflict
+DELETE {{baseUrl}}/api/calls/{{createDraftCallForErrors.response.body.$.id}}
+
+### Consultar recursos inexistentes - esperado: 404 Not Found
+GET {{baseUrl}}/api/calls/9223372036854775807
+Accept: application/json
+
+### Limpiar postulación auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForErrors.response.body.$.id}}
+
+### Limpiar convocatoria auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createDraftCallForErrors.response.body.$.id}}
+
+### Limpiar currículum auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForRecruitmentErrors.response.body.$.id}}
+
+### Limpiar candidato auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForRecruitmentErrors.response.body.$.id}}

@@ -1,0 +1,161 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear tipo de publicación
+# @name createPublicationType
+POST {{baseUrl}}/api/catalogs/publication-types
+Content-Type: {{contentType}}
+
+{"title":"Artículo científico {{$timestamp}}"}
+
+### Crear tipo de auditoría o consultoría
+# @name createAuditType
+POST {{baseUrl}}/api/catalogs/audit-types
+Content-Type: {{contentType}}
+
+{"title":"Consultoría {{$timestamp}}"}
+
+### Crear clase de distinción
+# @name createDistinctionClass
+POST {{baseUrl}}/api/catalogs/distinction-classes
+Content-Type: {{contentType}}
+
+{"title":"Académica {{$timestamp}}"}
+
+### Crear tipo de distinción
+# @name createDistinctionType
+POST {{baseUrl}}/api/catalogs/distinction-types
+Content-Type: {{contentType}}
+
+{"title":"Premio {{$timestamp}}"}
+
+### Preparar candidato
+# @name createCandidateForRecognition
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+
+{
+  "firstLastName": "Arce",
+  "names": "Carla",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-05-12"
+}
+
+### Preparar currículum
+# @name createResumeForRecognition
+POST {{baseUrl}}/api/candidates/{{createCandidateForRecognition.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV con publicaciones y distinciones"
+}
+
+### Crear publicación
+# @name createPublication
+POST {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}/publications
+Content-Type: {{contentType}}
+
+{
+  "publicationTypeId": {{createPublicationType.response.body.$.id}},
+  "title": "Arquitectura de sistemas distribuidos",
+  "publicationPlace": "La Paz",
+  "publicationDate": "2024-02-15"
+}
+
+### Listar publicaciones
+GET {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}/publications
+
+### Actualizar publicación
+PUT {{baseUrl}}/api/publications/{{createPublication.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "publicationTypeId": {{createPublicationType.response.body.$.id}},
+  "title": "Arquitectura empresarial distribuida",
+  "publicationPlace": "Cochabamba",
+  "publicationDate": "2024-06-20"
+}
+
+### Crear actividad de auditoría o consultoría
+# @name createAuditActivity
+POST {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}/audit-activities
+Content-Type: {{contentType}}
+
+{
+  "auditTypeId": {{createAuditType.response.body.$.id}},
+  "title": "Diagnóstico institucional",
+  "contractingOrganization": "Fundación Ejemplo",
+  "activityDate": "2024-03-15"
+}
+
+### Listar actividades
+GET {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}/audit-activities
+
+### Actualizar actividad
+PUT {{baseUrl}}/api/audit-activities/{{createAuditActivity.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "auditTypeId": {{createAuditType.response.body.$.id}},
+  "title": "Diagnóstico institucional actualizado",
+  "contractingOrganization": "Fundación Ejemplo",
+  "activityDate": "2024-04-10"
+}
+
+### Crear distinción
+# @name createDistinction
+POST {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}/distinctions
+Content-Type: {{contentType}}
+
+{
+  "distinctionClassId": {{createDistinctionClass.response.body.$.id}},
+  "distinctionTypeId": {{createDistinctionType.response.body.$.id}},
+  "organization": "Universidad Católica Boliviana",
+  "place": "La Paz",
+  "distinctionDate": "2024-11-20"
+}
+
+### Listar distinciones
+GET {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}/distinctions
+
+### Actualizar distinción
+PUT {{baseUrl}}/api/distinctions/{{createDistinction.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "distinctionClassId": {{createDistinctionClass.response.body.$.id}},
+  "distinctionTypeId": {{createDistinctionType.response.body.$.id}},
+  "organization": "Colegio de Profesionales",
+  "place": "La Paz",
+  "distinctionDate": "2024-11-20"
+}
+
+### Eliminar registros dependientes
+DELETE {{baseUrl}}/api/distinctions/{{createDistinction.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/audit-activities/{{createAuditActivity.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/publications/{{createPublication.response.body.$.id}}
+
+### Eliminar catálogos después de sus dependencias
+DELETE {{baseUrl}}/api/catalogs/distinction-types/{{createDistinctionType.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/catalogs/distinction-classes/{{createDistinctionClass.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/catalogs/audit-types/{{createAuditType.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/catalogs/publication-types/{{createPublicationType.response.body.$.id}}
+
+### Limpiar currículum y candidato
+DELETE {{baseUrl}}/api/resumes/{{createResumeForRecognition.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForRecognition.response.body.$.id}}

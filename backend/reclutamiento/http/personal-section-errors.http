@@ -1,0 +1,52 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Preparar candidato
+# @name createCandidateForPersonalErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+
+{
+  "firstLastName": "Rojas",
+  "names": "Luis",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-01-10"
+}
+
+### Preparar currículum
+# @name createResumeForPersonalErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForPersonalErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+
+{"date":"2025-01-10","place":"La Paz","comment":"Pruebas de validación"}
+
+### Afiliación inválida - esperado: 400
+POST {{baseUrl}}/api/resumes/{{createResumeForPersonalErrors.response.body.$.id}}/affiliations
+Content-Type: {{contentType}}
+
+{"institution":"","condition":"","date":"2099-01-01"}
+
+### Referencia inválida - esperado: 400
+POST {{baseUrl}}/api/resumes/{{createResumeForPersonalErrors.response.body.$.id}}/work-references
+Content-Type: {{contentType}}
+
+{"fullName":"","email":"correo-invalido"}
+
+### Año de ingreso inválido - esperado: 400
+POST {{baseUrl}}/api/resumes/{{createResumeForPersonalErrors.response.body.$.id}}/relative-declarations
+Content-Type: {{contentType}}
+
+{"fullName":"Familiar","entryYear":1800}
+
+### CV inexistente - esperado: 404
+POST {{baseUrl}}/api/resumes/9223372036854775807/affiliations
+Content-Type: {{contentType}}
+
+{"institution":"Institución","condition":"Miembro","date":"2020-01-01"}
+
+### Limpiar
+DELETE {{baseUrl}}/api/resumes/{{createResumeForPersonalErrors.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForPersonalErrors.response.body.$.id}}

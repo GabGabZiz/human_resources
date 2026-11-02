@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:8080
+
+### Estado de convocatoria inválido - esperado: 400 Bad Request
+GET {{baseUrl}}/api/calls/search?state=published
+Accept: application/json
+
+### Rango de fechas invertido - esperado: 400 Bad Request
+GET {{baseUrl}}/api/calls/search?publicationFrom=2026-12-01&deadlineTo=2026-01-01
+Accept: application/json
+
+### Estado de postulación inválido - esperado: 400 Bad Request
+GET {{baseUrl}}/api/postulations/search?state=pending
+Accept: application/json
+
+### Puntaje mínimo negativo - esperado: 400 Bad Request
+GET {{baseUrl}}/api/postulations/search?minimumScore=-1
+Accept: application/json
+
+### Rango de puntajes invertido - esperado: 400 Bad Request
+GET {{baseUrl}}/api/postulations/search?minimumScore=90&maximumScore=50
+Accept: application/json
+
+### Reporte de convocatoria inexistente - esperado: 404 Not Found
+GET {{baseUrl}}/api/reports/calls/9223372036854775807
+Accept: application/json

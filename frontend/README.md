@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Backend connection
+
+The Next.js API routes act as a bridge to the Spring Boot backend. Configure the
+server-side URL in `.env.local`:
+
+```env
+BACKEND_API_URL=http://localhost:8080
+```
+
+Start PostgreSQL and Spring Boot before running the frontend. The candidate list
+at `/home/candidates` now reads data from `GET /api/candidates` in Spring Boot.
+
 ## Getting Started
 
 First, run the development server:

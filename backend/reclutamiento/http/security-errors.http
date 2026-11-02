@@ -1,0 +1,116 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+@adminUsername = admin.local
+@adminPassword = Cambiar123!
+
+### Acceso sin credenciales - esperado: 401 Unauthorized
+GET {{baseUrl}}/api/calls
+Accept: application/json
+
+### Contraseña incorrecta - esperado: 401 Unauthorized
+GET {{baseUrl}}/api/auth/me
+Authorization: Basic {{adminUsername}} incorrecta
+Accept: application/json
+
+### Consultar administrador actual para pruebas posteriores - esperado: 200 OK
+# @name currentAdminForErrors
+GET {{baseUrl}}/api/auth/me
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Accept: application/json
+
+### Repetir configuración inicial - esperado: 409 Conflict
+POST {{baseUrl}}/api/setup/admin
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Otro",
+  "lastName": "Administrador",
+  "username": "otro.admin",
+  "email": "otro.admin@example.com",
+  "password": "OtroAdmin123!"
+}
+
+### Tipo con nombre inválido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/user-types
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+
+{
+  "name": "TIPO CON ESPACIOS",
+  "description": "No debe registrarse",
+  "status": true
+}
+
+### Crear tipo auxiliar - esperado: 201 Created
+# @name createTypeForSecurityErrors
+POST {{baseUrl}}/api/user-types
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+
+{
+  "name": "TEMPORAL_SEGURIDAD",
+  "description": "Tipo temporal",
+  "status": true
+}
+
+### Contraseña demasiado corta - esperado: 400 Bad Request
+POST {{baseUrl}}/api/users
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+
+{
+  "userTypeId": {{createTypeForSecurityErrors.response.body.$.id}},
+  "firstName": "Usuario",
+  "lastName": "Inválido",
+  "username": "usuario.invalido",
+  "email": "usuario.invalido@example.com",
+  "password": "123",
+  "status": true
+}
+
+### Crear usuario temporal - esperado: 201 Created
+# @name createUserForSecurityErrors
+POST {{baseUrl}}/api/users
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+
+{
+  "userTypeId": {{createTypeForSecurityErrors.response.body.$.id}},
+  "firstName": "Usuario",
+  "lastName": "Temporal",
+  "username": "usuario.temporal",
+  "email": "usuario.temporal@example.com",
+  "password": "Temporal123!",
+  "status": true
+}
+
+### Nombre de usuario duplicado - esperado: 409 Conflict
+POST {{baseUrl}}/api/users
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+Content-Type: {{contentType}}
+
+{
+  "userTypeId": {{createTypeForSecurityErrors.response.body.$.id}},
+  "firstName": "Usuario",
+  "lastName": "Duplicado",
+  "username": "USUARIO.TEMPORAL",
+  "email": "otro.temporal@example.com",
+  "password": "Temporal123!",
+  "status": true
+}
+
+### Eliminar tipo en uso - esperado: 409 Conflict
+DELETE {{baseUrl}}/api/user-types/{{createTypeForSecurityErrors.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+
+### Eliminar la propia cuenta administradora - esperado: 409 Conflict
+DELETE {{baseUrl}}/api/users/{{currentAdminForErrors.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+
+### Limpiar usuario temporal - esperado: 204 No Content
+DELETE {{baseUrl}}/api/users/{{createUserForSecurityErrors.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}
+
+### Limpiar tipo temporal - esperado: 204 No Content
+DELETE {{baseUrl}}/api/user-types/{{createTypeForSecurityErrors.response.body.$.id}}
+Authorization: Basic {{adminUsername}} {{adminPassword}}

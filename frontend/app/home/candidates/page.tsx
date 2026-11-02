@@ -110,6 +110,7 @@ export default function CandidatosPage() {
   const [user, setUser] = useState<User | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [showUpload, setShowUpload] = useState(false);
 
@@ -123,13 +124,24 @@ export default function CandidatosPage() {
     setUser(JSON.parse(stored));
   }, [router]);
 
-  // Fetch candidates from mock endpoint on mount
+  // Fetch candidates through the Next.js API bridge.
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch("/api/candidates");
-        const data: CandidatesResponse = await res.json();
+        const res = await fetch("/api/candidates", { cache: "no-store" });
+        const data = (await res.json()) as CandidatesResponse & {
+          message?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.message ?? "No fue posible cargar los candidatos.");
+        }
         setCandidates(data.candidates);
+      } catch (error) {
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : "No fue posible cargar los candidatos.",
+        );
       } finally {
         setLoading(false);
       }
@@ -256,6 +268,13 @@ export default function CandidatosPage() {
       {loading ? (
         <div className="flex items-center justify-center py-20 text-gray-400 text-sm">
           Cargando candidatos...
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
+        >
+          {loadError}
         </div>
       ) : (
         <DataTable<Candidate>

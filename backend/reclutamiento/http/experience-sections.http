@@ -1,0 +1,137 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Preparar candidato - esperado: 201 Created
+# @name createCandidateForExperiences
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Salazar",
+  "secondLastName": "López",
+  "names": "María",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1992-04-16"
+}
+
+### Preparar currículum - esperado: 201 Created
+# @name createResumeForExperiences
+POST {{baseUrl}}/api/candidates/{{createCandidateForExperiences.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV con experiencia profesional y docente"
+}
+
+### Crear experiencia profesional vigente - esperado: 201 Created
+# @name createProfessionalExperience
+POST {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}/professional-experiences
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "professionalStartDate": "2015-01-01",
+  "workPlace": "Empresa de Tecnología",
+  "positionTitle": "Analista de Sistemas",
+  "startDate": "2022-01-15",
+  "endDate": null
+}
+
+### Listar experiencias profesionales - esperado: 200 OK
+GET {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}/professional-experiences
+Accept: application/json
+
+### Actualizar experiencia profesional - esperado: 200 OK
+PUT {{baseUrl}}/api/professional-experiences/{{createProfessionalExperience.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "professionalStartDate": "2015-01-01",
+  "workPlace": "Empresa de Tecnología",
+  "positionTitle": "Analista Senior",
+  "startDate": "2022-01-15",
+  "endDate": null
+}
+
+### Crear experiencia docente - esperado: 201 Created
+# @name createTeachingExperience
+POST {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}/teaching-experiences
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "teachingStartDate": "2018-01-01",
+  "ucbTeachingStartDate": "2020-02-01",
+  "subject": "Programación I",
+  "university": "Universidad Católica Boliviana",
+  "startDate": "2020-02-01",
+  "endDate": "2024-12-15"
+}
+
+### Listar experiencias docentes - esperado: 200 OK
+GET {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}/teaching-experiences
+Accept: application/json
+
+### Actualizar experiencia docente - esperado: 200 OK
+PUT {{baseUrl}}/api/teaching-experiences/{{createTeachingExperience.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "teachingStartDate": "2018-01-01",
+  "ucbTeachingStartDate": "2020-02-01",
+  "subject": "Programación II",
+  "university": "Universidad Católica Boliviana",
+  "startDate": "2020-02-01",
+  "endDate": null
+}
+
+### Crear curso impartido - esperado: 201 Created
+# @name createCourseTaught
+POST {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}/courses-taught
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Arquitectura de Software",
+  "institution": "Universidad Católica Boliviana",
+  "city": "La Paz",
+  "country": "Bolivia"
+}
+
+### Listar cursos impartidos - esperado: 200 OK
+GET {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}/courses-taught
+Accept: application/json
+
+### Actualizar curso impartido - esperado: 200 OK
+PUT {{baseUrl}}/api/courses-taught/{{createCourseTaught.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Arquitectura Empresarial",
+  "institution": "Universidad Católica Boliviana",
+  "city": "La Paz",
+  "country": "Bolivia"
+}
+
+### Eliminar curso impartido - esperado: 204 No Content
+DELETE {{baseUrl}}/api/courses-taught/{{createCourseTaught.response.body.$.id}}
+
+### Eliminar experiencia docente - esperado: 204 No Content
+DELETE {{baseUrl}}/api/teaching-experiences/{{createTeachingExperience.response.body.$.id}}
+
+### Eliminar experiencia profesional - esperado: 204 No Content
+DELETE {{baseUrl}}/api/professional-experiences/{{createProfessionalExperience.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForExperiences.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForExperiences.response.body.$.id}}

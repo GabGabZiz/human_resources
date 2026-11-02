@@ -1,0 +1,7 @@
+.env
+.mvn-cache/
+
+# Docker data is stored in a named volume, but ignore local exports/backups.
+*.dump
+*.backup
+
