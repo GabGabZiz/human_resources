@@ -30,33 +30,38 @@ export default function AuthProvider({
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const storedToken = localStorage.getItem("token");
-      const storedUser = localStorage.getItem("user");
-      if (storedToken && storedUser) {
-        try {
-          setToken(storedToken);
-          setUser(JSON.parse(storedUser) as User);
-        } catch {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-        }
-      }
-      setReady(true);
-    }, 0);
-    return () => window.clearTimeout(timer);
+    let active = true;
+    const refreshSession = () => {
+      void fetch("/api/auth/me", { cache: "no-store" })
+        .then(async (response) => response.ok ? (await response.json()) as { user: User | null } : null)
+        .then((session) => {
+          if (!active) return;
+          setUser(session?.user ?? null);
+          setToken(session ? "cookie" : null);
+        })
+        .catch(() => {
+          if (active) {
+            setUser(null);
+            setToken(null);
+          }
+        })
+        .finally(() => { if (active) setReady(true); });
+    };
+    refreshSession();
+    window.addEventListener("focus", refreshSession);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshSession);
+    };
   }, []);
 
   const setSession = useCallback((session: AuthResponse) => {
-    localStorage.setItem("token", session.token);
-    localStorage.setItem("user", JSON.stringify(session.user));
     setToken(session.token);
     setUser(session.user);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    void fetch("/api/auth/logout", { method: "POST" });
     setToken(null);
     setUser(null);
   }, []);

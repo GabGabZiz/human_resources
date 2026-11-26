@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/layout";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useCanWrite } from "@/components/auth/CanWrite";
 import ConvocatoryForm from "./ConvocatoryForm";
 import {
   ActionMenu,
@@ -59,6 +60,7 @@ export default function ConvocatoriesPage() {
 
 function ConvocatoriesContent() {
   const { user } = useAuth();
+  const canWrite = useCanWrite();
   const [convocatories, setConvocatories] = useState<Convocatory[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -102,7 +104,10 @@ function ConvocatoriesContent() {
         item.title.toLocaleLowerCase("es").includes(term) ||
         item.description.toLocaleLowerCase("es").includes(term) ||
         item.requirements.toLocaleLowerCase("es").includes(term) ||
-        item.unit.toLocaleLowerCase("es").includes(term);
+        item.unit.toLocaleLowerCase("es").includes(term) ||
+        item.callCode.toLocaleLowerCase("es").includes(term) ||
+        item.subjectCode.toLocaleLowerCase("es").includes(term) ||
+        item.subjectName.toLocaleLowerCase("es").includes(term);
       return (
         matchesSearch &&
         (statusFilter === "all" || item.status === statusFilter) &&
@@ -187,7 +192,7 @@ function ConvocatoriesContent() {
       render: (row) => (
         <button type="button" onClick={() => setDetail(row)} className="max-w-[260px] text-left font-semibold text-gray-900 hover:text-[var(--ucb-purple)]">
           <span className="block truncate" title={row.title}>{row.title}</span>
-          <span className="mt-1 block text-xs font-normal text-gray-400">{row.unit}</span>
+          <span className="mt-1 block text-xs font-normal text-gray-400">{row.callCode} · {row.subjectCode || "Sin código"} · {row.unit}</span>
         </button>
       ),
     },
@@ -217,9 +222,11 @@ function ConvocatoriesContent() {
         <div className="flex justify-end">
           <ActionMenu actions={[
             { label: "Ver detalle", onClick: () => setDetail(row) },
-            { label: "Editar", onClick: () => setEditor(row) },
-            ...(row.status !== "closed" ? [{ label: "Cerrar convocatoria", onClick: () => setConfirmation({ action: "close", convocatory: row }) }] : []),
-            { label: "Eliminar", onClick: () => setConfirmation({ action: "delete", convocatory: row }), danger: true },
+            ...(canWrite ? [
+              { label: "Editar", onClick: () => setEditor(row) },
+              ...(row.status !== "closed" ? [{ label: "Cerrar convocatoria", onClick: () => setConfirmation({ action: "close", convocatory: row }) }] : []),
+              { label: "Eliminar", onClick: () => setConfirmation({ action: "delete", convocatory: row }), danger: true },
+            ] : []),
           ]} />
         </div>
       ),
@@ -236,7 +243,7 @@ function ConvocatoriesContent() {
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">Convocatorias</h1>
           <p className="mt-1 text-sm text-gray-500">Crea, publica y administra los procesos de selección.</p>
         </div>
-        <Button onClick={() => setEditor("new")}><span aria-hidden="true" className="text-lg leading-none">+</span>Nueva convocatoria</Button>
+        {canWrite ? <Button onClick={() => setEditor("new")}><span aria-hidden="true" className="text-lg leading-none">+</span>Nueva convocatoria</Button> : null}
       </div>
 
       <div className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -257,19 +264,19 @@ function ConvocatoriesContent() {
       {loading ? <TableSkeleton /> : null}
       {!loading && loadError ? <ErrorState message={loadError} onRetry={loadConvocatories} /> : null}
       {!loading && !loadError && convocatories.length === 0 ? (
-        <EmptyState title="Todavía no hay convocatorias" description="Crea la primera convocatoria para iniciar el proceso de reclutamiento." action={<Button onClick={() => setEditor("new")}>Nueva convocatoria</Button>} />
+        <EmptyState title="Todavía no hay convocatorias" description="No existen convocatorias registradas." action={canWrite ? <Button onClick={() => setEditor("new")}>Nueva convocatoria</Button> : undefined} />
       ) : null}
       {!loading && !loadError && convocatories.length > 0 ? (
         <><DataTable columns={columns} rows={visibleRows} keyField="id" emptyMessage="No hay convocatorias que coincidan con los filtros." /><Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} /></>
       ) : null}
 
-      <Modal open={editor !== null} title={editor === "new" ? "Nueva convocatoria" : "Editar convocatoria"} description="Completa la información principal del proceso de selección." onClose={() => !saving && setEditor(null)} size="lg">
+      {canWrite ? <Modal open={editor !== null} title={editor === "new" ? "Nueva convocatoria" : "Editar convocatoria"} description="Completa la información principal del proceso de selección." onClose={() => !saving && setEditor(null)} size="lg">
         {editor ? <ConvocatoryForm key={editor === "new" ? "new" : editor.id} initial={editor === "new" ? undefined : editor} onSubmit={saveConvocatory} onCancel={() => setEditor(null)} saving={saving} /> : null}
-      </Modal>
+      </Modal> : null}
       <Modal open={detail !== null} title="Detalle de convocatoria" onClose={() => setDetail(null)} size="lg">
         {detail ? <ConvocatoryDetail convocatory={detail} /> : null}
       </Modal>
-      <ConfirmDialog open={confirmation !== null} title={confirmation?.action === "delete" ? "Eliminar convocatoria" : "Cerrar convocatoria"} message={confirmation?.action === "delete" ? `Se eliminará “${confirmation.convocatory.title}”. Esta acción no se puede deshacer.` : `Se cerrará “${confirmation?.convocatory.title}” y dejará de aceptar nuevas postulaciones.`} confirmLabel={confirmation?.action === "delete" ? "Eliminar" : "Cerrar convocatoria"} danger={confirmation?.action === "delete"} loading={saving} onClose={() => !saving && setConfirmation(null)} onConfirm={runConfirmedAction} />
+      {canWrite ? <ConfirmDialog open={confirmation !== null} title={confirmation?.action === "delete" ? "Eliminar convocatoria" : "Cerrar convocatoria"} message={confirmation?.action === "delete" ? `Se eliminará “${confirmation.convocatory.title}”. Esta acción no se puede deshacer.` : `Se cerrará “${confirmation?.convocatory.title}” y dejará de aceptar nuevas postulaciones.`} confirmLabel={confirmation?.action === "delete" ? "Eliminar" : "Cerrar convocatoria"} danger={confirmation?.action === "delete"} loading={saving} onClose={() => !saving && setConfirmation(null)} onConfirm={runConfirmedAction} /> : null}
     </AppShell>
   );
 }
@@ -279,15 +286,36 @@ function StatusBadge({ status }: { status: ConvocatoryStatus }) {
 }
 
 function ConvocatoryDetail({ convocatory }: { convocatory: Convocatory }) {
+  const undergraduate = convocatory.academicRequirements.filter((item) => item.type === "undergraduate");
+  const postgraduate = convocatory.academicRequirements.filter((item) => item.type === "postgraduate");
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3"><StatusBadge status={convocatory.status} /><span className="text-sm text-gray-500">{convocatory.unit}</span></div>
+      <div className="flex flex-wrap items-center gap-3"><StatusBadge status={convocatory.status} /><span className="text-sm font-medium text-gray-700">{convocatory.callCode}</span><span className="text-sm text-gray-500">{convocatory.unit}</span></div>
       <div><h3 className="text-xl font-bold text-gray-900">{convocatory.title}</h3><p className="mt-2 text-sm leading-6 text-gray-600">{convocatory.description}</p></div>
-      <div><h4 className="text-sm font-semibold text-gray-900">Requisitos</h4><p className="mt-2 whitespace-pre-line text-sm leading-6 text-gray-600">{convocatory.requirements}</p></div>
+      <dl className="grid grid-cols-1 gap-4 rounded-xl bg-gray-50 p-4 sm:grid-cols-2">
+        <div><dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">Asignatura</dt><dd className="mt-1 text-sm font-medium text-gray-800">{convocatory.subjectCode ? `${convocatory.subjectCode} · ` : ""}{convocatory.subjectName}</dd></div>
+        <div><dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">Experiencia mínima</dt><dd className="mt-1 text-sm font-medium text-gray-800">Profesional: {formatExperienceYears(convocatory.minimumProfessionalExperienceMonths)} · Docente: {formatExperienceYears(convocatory.minimumTeachingExperienceMonths)}</dd></div>
+      </dl>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <RequirementList title="Pregrado indispensable" items={undergraduate.map((item) => item.description)} />
+        <RequirementList title="Postgrado deseable" items={postgraduate.map((item) => item.description)} />
+      </div>
+      <div><h4 className="text-sm font-semibold text-gray-900">Documentos de habilitación</h4><ul className="mt-2 space-y-1 text-sm text-gray-600">{convocatory.documentRequirements.map((item) => <li key={item.code}>• {item.label}{item.formatVersion ? ` (${item.formatVersion})` : ""} — {item.required ? "obligatorio" : "opcional"}</li>)}</ul></div>
+      <div><h4 className="text-sm font-semibold text-gray-900">Observaciones y otros requisitos</h4><p className="mt-2 whitespace-pre-line text-sm leading-6 text-gray-600">{convocatory.requirements}</p></div>
       <dl className="grid grid-cols-1 gap-4 rounded-xl bg-gray-50 p-4 sm:grid-cols-2">
         <div><dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">Fecha límite</dt><dd className="mt-1 text-sm font-medium text-gray-800">{new Date(`${convocatory.deadline}T12:00:00`).toLocaleDateString("es-BO")}</dd></div>
-        <div><dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">Creada</dt><dd className="mt-1 text-sm font-medium text-gray-800">{new Date(convocatory.createdAt).toLocaleDateString("es-BO")}</dd></div>
+        <div><dt className="text-xs font-semibold uppercase tracking-wide text-gray-400">Publicación</dt><dd className="mt-1 text-sm font-medium text-gray-800">{new Date(`${convocatory.publicationDate}T12:00:00`).toLocaleDateString("es-BO")}</dd></div>
       </dl>
     </div>
   );
+}
+
+function RequirementList({ title, items }: { title: string; items: string[] }) {
+  return <div><h4 className="text-sm font-semibold text-gray-900">{title}</h4>{items.length > 0 ? <ul className="mt-2 space-y-1 text-sm text-gray-600">{items.map((item) => <li key={item}>• {item}</li>)}</ul> : <p className="mt-2 text-sm text-gray-400">Sin alternativas registradas.</p>}</div>;
+}
+
+function formatExperienceYears(months: number): string {
+  const years = months / 12;
+  const formatted = new Intl.NumberFormat("es-BO", { maximumFractionDigits: 1 }).format(years);
+  return `${formatted} ${years === 1 ? "año" : "años"}`;
 }

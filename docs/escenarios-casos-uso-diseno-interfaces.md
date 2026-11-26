@@ -43,13 +43,13 @@ La interfaz se entiende como la respuesta del sistema a cada interacción del us
 | CU-A2 | Registrar postulación manual | Analista | Formulario de postulación | Maquetado en el PDF; no implementado en el repositorio |
 | CU-A3 | Revisar campos extraídos del CV | Analista | Revisión OCR | No implementado |
 | CU-A4 | Adjuntar respaldos | Analista | Documentos de la postulación | Parcial: carga genérica simulada |
-| CU-A5 | Validar formato y coherencia | Analista | Formularios y revisión | Parcial: validación básica solo en autenticación |
-| CU-A6 | Detectar y resolver duplicados | Analista | Comparación de candidatos | No implementado |
+| CU-A5 | Validar formato y coherencia | Analista | Formularios y revisión | Implementado: validación cliente/servidor, resumen y foco de errores, mensajes en español y confirmación de advertencias de coherencia |
+| CU-A6 | Detectar y resolver duplicados | Analista | Comparación de candidatos | Implementado: detección automática por identidad/contacto, porcentaje y razones; resolución auditable como fusión, vínculo o personas distintas |
 | CU-B1 | Buscar y filtrar candidatos | Analista | Candidatos/Postulaciones | Parcial: búsqueda local; botón de filtros sin comportamiento |
 | CU-B2 | Ordenar resultados por reglas | Comité/Coordinador | Ranking explicable | No implementado |
 | CU-B3 | Etiquetar postulaciones | Analista | Postulaciones | No implementado |
 | CU-C1 | Cambiar etapa de la postulación | Analista | Detalle de postulación | Parcial: estados visibles; acción simulada con `alert` |
-| CU-C2 | Generar y exportar terna | Analista/Coordinador | Creación de terna | Parcial: listado de ternas; la ruta de creación no existe |
+| CU-C2 | Generar y exportar terna | Analista/Coordinador | Creación de terna | Implementado: creación ponderada de tres integrantes, revisión del comité y exportación PDF descargable |
 | CU-D1 | Administrar permisos por rol | Administrador | Control de acceso | Parcial: listado; acciones simuladas con `alert` |
 | CU-D2 | Consultar auditoría | Auditor | Logs | Parcial: listado y búsqueda; detalle simulado |
 | CU-D3 | Aplicar retención y eliminación | Responsable | Retención documental | No implementado |
@@ -238,6 +238,13 @@ La interfaz se entiende como la respuesta del sistema a cada interacción del us
 
 **Postcondición:** unicidad preservada o caso pendiente de resolución.
 
+**Implementación actual:** al crear o actualizar un candidato se comparan nombre, documento, correo,
+teléfono, fecha de nacimiento y dirección. Las coincidencias probables quedan persistidas para su
+revisión. El analista puede fusionar (seleccionando el perfil principal), vincular o marcar como
+personas distintas; la resolución, fecha y responsable quedan registradas. La fusión transfiere las
+hojas de vida al perfil principal, mantiene el perfil secundario como antecedente inactivo y bloquea
+la operación si ambos perfiles participan en una misma convocatoria.
+
 ### CU-B1. Buscar y filtrar candidatos
 
 **Actor principal:** analista de RR. HH.  
@@ -343,6 +350,12 @@ La interfaz se entiende como la respuesta del sistema a cada interacción del us
 - Sustitución posterior: se crea una nueva versión, sin sobrescribir la anterior.
 
 **Postcondición:** terna versionada, auditable y exportable.
+
+**Implementación actual:** la terna puede descargarse en PDF desde el listado o desde su pantalla de
+revisión. El documento incluye convocatoria, estado, fecha, versión, responsable, ponderaciones,
+integrantes, puntajes, justificación individual, resultados por criterio, observaciones del comité y
+numeración de páginas. Los errores de generación o descarga se muestran al usuario sin modificar la
+terna persistida.
 
 ### CU-D1. Administrar permisos por rol
 

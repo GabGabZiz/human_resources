@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
-import { mockSignUp } from "@/lib/mocks/auth";
-import { SignUpPayload } from "@/types";
+import { NextResponse } from "next/server";
 
-export async function POST(req: NextRequest) {
-  const body: SignUpPayload = await req.json();
-  const result = mockSignUp(body);
-  return NextResponse.json(result, { status: 201 });
+export async function POST() {
+  return NextResponse.json(
+    { message: "El registro público está deshabilitado. Un administrador debe crear la cuenta." },
+    { status: 403 },
+  );
 }

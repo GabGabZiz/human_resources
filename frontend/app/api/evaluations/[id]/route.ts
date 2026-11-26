@@ -1,24 +1,48 @@
+import { authenticatedBackendFetch } from "@/lib/backend/authenticated-fetch";
 import { NextRequest, NextResponse } from "next/server";
-import { EVALUATION_CRITERIA, mockGetEvaluations, mockUpdateEvaluation } from "@/lib/mocks/evaluations";
+import { backendErrorMessage, backendUrl, readBackendBody } from "@/lib/backend/client";
+import { BackendCandidateEvaluation, toCandidateEvaluation } from "@/lib/backend/evaluations";
 import { CandidateEvaluation } from "@/types";
 
 interface RouteContext { params: Promise<{ id: string }> }
 
 export async function PUT(request: NextRequest, context: RouteContext) {
   const { id } = await context.params;
-  const payload = (await request.json()) as Partial<Pick<CandidateEvaluation, "scores" | "comment" | "evaluator" | "status">>;
-  if (payload.scores) {
-    const invalid = EVALUATION_CRITERIA.some((criterion) => {
-      const score = payload.scores?.[criterion.id];
-      return typeof score !== "number" || score < 0 || score > 100;
+  try {
+    const payload = (await request.json()) as Partial<Pick<
+      CandidateEvaluation,
+      "scores" | "comment" | "evaluator" | "status"
+    >>;
+    if (!payload.scores || !payload.status) {
+      return NextResponse.json(
+        { message: "Las calificaciones y el estado son obligatorios." },
+        { status: 400 },
+      );
+    }
+    const response = await authenticatedBackendFetch(backendUrl(`/api/evaluations/${encodeURIComponent(id)}`), {
+      method: "PUT",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scores: payload.scores,
+        comment: payload.comment?.trim() || null,
+        evaluator: payload.evaluator?.trim() || null,
+        status: payload.status,
+      }),
+      cache: "no-store",
     });
-    if (invalid) return NextResponse.json({ message: "Todas las calificaciones deben estar entre 0 y 100." }, { status: 400 });
+    const body = await readBackendBody(response);
+    if (!response.ok) {
+      return NextResponse.json(
+        { message: backendErrorMessage(body, "No fue posible guardar la evaluación.") },
+        { status: response.status },
+      );
+    }
+    return NextResponse.json({ evaluation: toCandidateEvaluation(body as BackendCandidateEvaluation) });
+  } catch (error) {
+    console.error("No fue posible guardar la evaluación.", error);
+    return NextResponse.json(
+      { message: "No fue posible conectar con el backend. Verifica que Spring Boot esté activo." },
+      { status: 502 },
+    );
   }
-  if (payload.status && !["draft", "completed"].includes(payload.status)) {
-    return NextResponse.json({ message: "El estado de evaluación no es válido." }, { status: 400 });
-  }
-  const updated = mockUpdateEvaluation(id, payload);
-  if (!updated) return NextResponse.json({ message: "Evaluación no encontrada." }, { status: 404 });
-  const evaluation = mockGetEvaluations().evaluations.find((item) => item.id === id);
-  return NextResponse.json({ evaluation });
 }

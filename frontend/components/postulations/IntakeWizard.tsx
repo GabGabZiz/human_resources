@@ -1,16 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui";
 import ManualIntake from "./ManualIntake";
-import TemplateIntake from "./TemplateIntake";
-import OcrIntake from "./OcrIntake";
-
-export type IntakeMode = "manual" | "template" | "ocr";
 
 export default function IntakeWizard() {
   return (
@@ -23,7 +18,6 @@ export default function IntakeWizard() {
 function IntakeContent() {
   const router = useRouter();
   const { user } = useAuth();
-  const [mode, setMode] = useState<IntakeMode | null>(null);
 
   if (!user) return null;
 
@@ -34,96 +28,28 @@ function IntakeContent() {
           <div>
             <button
               type="button"
-              onClick={() => (mode ? setMode(null) : router.push("/home/postulations"))}
+              onClick={() => router.push("/home/postulations")}
               className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-[var(--ucb-purple)]"
             >
               <span aria-hidden="true">←</span>
-              {mode ? "Cambiar método de ingreso" : "Volver a postulaciones"}
+              Volver a postulaciones
             </button>
             <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-              Ingreso de postulaciones
+              Nueva postulación
             </h1>
             <p className="mt-1 text-sm text-gray-500">
-              Registra una persona, importa una plantilla o revisa un CV mediante OCR.
+              Vincula un candidato y una versión de su hoja de vida con una convocatoria abierta.
             </p>
           </div>
-          {mode ? (
-            <Button variant="ghost" onClick={() => setMode(null)}>
-              Cambiar método
-            </Button>
-          ) : null}
+          <Button variant="secondary" onClick={() => router.push("/home/resumes")}>Gestionar hojas de vida</Button>
         </div>
 
-        {!mode ? <ModeSelector onSelect={setMode} /> : null}
-        {mode === "manual" ? <ManualIntake /> : null}
-        {mode === "template" ? <TemplateIntake /> : null}
-        {mode === "ocr" ? <OcrIntake /> : null}
+        <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-800">
+          Si el candidato todavía no está registrado, créalo primero desde su PDF UCB en <button type="button" className="font-semibold underline" onClick={() => router.push("/home/resumes")}>Hojas de vida</button>. Aquí solo se registra su participación en una convocatoria, evitando duplicar sus datos personales.
+        </div>
+        <ManualIntake />
       </div>
     </AppShell>
-  );
-}
-
-function ModeSelector({ onSelect }: { onSelect: (mode: IntakeMode) => void }) {
-  const options: Array<{
-    mode: IntakeMode;
-    title: string;
-    description: string;
-    icon: string;
-    details: string[];
-  }> = [
-    {
-      mode: "manual",
-      title: "Registro manual",
-      description: "Para ingresar una postulación individual con sus datos principales.",
-      icon: "✎",
-      details: ["Formulario por secciones", "Validación inmediata", "Adjuntar CV"],
-    },
-    {
-      mode: "template",
-      title: "Importar plantilla",
-      description: "Para registrar varias postulaciones desde un archivo CSV o Excel.",
-      icon: "⇧",
-      details: ["Mapeo de columnas", "Validación por fila", "Reporte de resultados"],
-    },
-    {
-      mode: "ocr",
-      title: "Extraer desde CV",
-      description: "Para cargar un PDF o imagen, revisar la extracción y confirmar los datos.",
-      icon: "◎",
-      details: ["Campos editables", "Nivel de confianza", "Confirmación antes de guardar"],
-    },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-      {options.map((option) => (
-        <button
-          key={option.mode}
-          type="button"
-          onClick={() => onSelect(option.mode)}
-          className="group rounded-2xl border border-gray-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--ucb-purple)] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[var(--ucb-purple)]/30"
-        >
-          <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-2xl font-bold text-[var(--ucb-purple)] group-hover:bg-[var(--ucb-purple)] group-hover:text-white">
-            {option.icon}
-          </span>
-          <h2 className="text-lg font-bold text-gray-900">{option.title}</h2>
-          <p className="mt-2 min-h-12 text-sm leading-6 text-gray-500">
-            {option.description}
-          </p>
-          <ul className="mt-5 space-y-2 border-t border-gray-100 pt-4 text-sm text-gray-600">
-            {option.details.map((detail) => (
-              <li key={detail} className="flex items-center gap-2">
-                <span className="text-green-600">✓</span>
-                {detail}
-              </li>
-            ))}
-          </ul>
-          <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--ucb-purple)]">
-            Comenzar <span aria-hidden="true">→</span>
-          </span>
-        </button>
-      ))}
-    </div>
   );
 }
 

@@ -6,6 +6,7 @@ interface Action {
   label: string;
   onClick: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }
 
 interface ActionMenuProps {
@@ -57,10 +58,11 @@ export default function ActionMenu({ actions }: ActionMenuProps) {
           {actions.map((action, i) => (
             <button
               key={i}
+              disabled={action.disabled}
               onClick={() => { action.onClick(); setOpen(false); }}
               className={`
                 w-full text-left px-4 py-2 text-sm
-                transition-colors duration-150 cursor-pointer
+                transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40
                 ${action.danger
                   ? "text-red-500 hover:bg-red-50"
                   : "text-gray-700 hover:bg-gray-50"}

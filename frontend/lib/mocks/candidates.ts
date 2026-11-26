@@ -19,7 +19,7 @@ export const MOCK_CANDIDATES: Candidate[] = [
     skills: ["React", "TypeScript", "Diseño de interfaces"],
     education: [{ id: "edu-001", degree: "Ingeniería de Sistemas", institution: "Universidad Católica Boliviana", year: 2022 }],
     experience: [{ id: "exp-001", role: "Desarrolladora Frontend", organization: "Andes Digital", period: "2022 - Actualidad" }],
-    documents: [{ id: "doc-001", name: "CV_Emilia_Prado.pdf", type: "cv", uploadDate: "2026-09-15", status: "verified" }],
+    documents: [{ id: "doc-001", name: "CV_Emilia_Prado.pdf", type: "ucb_resume", uploadDate: "2026-09-15" }],
     createdAt: "2026-09-15T10:30:00.000Z",
   },
   {
@@ -29,11 +29,11 @@ export const MOCK_CANDIDATES: Candidate[] = [
     address: "C. México #1790",
     phone: "77778199",
     email: "buzzgraphics@gmail.com",
-    availability: "15_days",
+    availability: "fifteen_days",
     skills: ["Python", "SQL", "Análisis de datos"],
     education: [{ id: "edu-002", degree: "Ingeniería Industrial", institution: "Universidad Mayor de San Andrés", year: 2020 }],
     experience: [{ id: "exp-002", role: "Analista de datos", organization: "Data Bolivia", period: "2021 - Actualidad" }],
-    documents: [{ id: "doc-002", name: "CV_Gabriela_Zizold.pdf", type: "cv", uploadDate: "2026-09-18", status: "pending" }],
+    documents: [{ id: "doc-002", name: "CV_Gabriela_Zizold.pdf", type: "ucb_resume", uploadDate: "2026-09-18" }],
     createdAt: "2026-09-18T08:20:00.000Z",
   },
   {
@@ -43,11 +43,11 @@ export const MOCK_CANDIDATES: Candidate[] = [
     address: "C. México #1790",
     phone: "77778199",
     email: "jina@coolapps.com",
-    availability: "15_days",
+    availability: "fifteen_days",
     skills: ["Python", "SQL"],
     education: [{ id: "edu-003", degree: "Ingeniería Industrial", institution: "UMSA", year: 2020 }],
     experience: [{ id: "exp-003", role: "Analista", organization: "Data Bolivia", period: "2021 - 2025" }],
-    documents: [{ id: "doc-003", name: "Hoja_de_vida_G_Zizold.pdf", type: "cv", uploadDate: "2026-09-20", status: "observed" }],
+    documents: [{ id: "doc-003", name: "Hoja_de_vida_G_Zizold.pdf", type: "ucb_resume", uploadDate: "2026-09-20" }],
     createdAt: "2026-09-20T13:40:00.000Z",
   },
   {
@@ -57,11 +57,11 @@ export const MOCK_CANDIDATES: Candidate[] = [
     address: "Av. Arce #2200",
     phone: "71234567",
     email: "juan.lopez@email.com",
-    availability: "30_days",
+    availability: "thirty_days",
     skills: ["Gestión de proyectos", "Scrum", "Liderazgo"],
     education: [{ id: "edu-004", degree: "Administración de Empresas", institution: "Universidad Católica Boliviana", year: 2018 }],
     experience: [{ id: "exp-004", role: "Jefe de proyectos", organization: "Consultora Sur", period: "2019 - Actualidad" }],
-    documents: [{ id: "doc-004", name: "CV_Juan_Lopez.pdf", type: "cv", uploadDate: "2026-10-01", status: "verified" }],
+    documents: [{ id: "doc-004", name: "CV_Juan_Lopez.pdf", type: "ucb_resume", uploadDate: "2026-10-01" }],
     createdAt: "2026-10-01T11:15:00.000Z",
   },
 ];
@@ -116,7 +116,6 @@ export function mockAddCandidateDocument(
     id: `doc-${Date.now()}`,
     ...document,
     uploadDate: new Date().toISOString(),
-    status: "pending",
   };
   candidate.documents.unshift(created);
   return created;
@@ -134,6 +133,7 @@ export function mockGetDuplicateCases(): CandidateDuplicateCase[] {
       score: item.score,
       reasons: item.reasons,
       status: item.status,
+      detectedAt: new Date().toISOString(),
     };
     if (item.resolution) duplicate.resolution = item.resolution;
     return [duplicate];
@@ -179,10 +179,13 @@ export function mockResolveDuplicate(
     reasons: item.reasons,
     status: item.status,
     resolution,
+    detectedAt: new Date().toISOString(),
+    resolvedAt: new Date().toISOString(),
   };
 }
 
 export function mockUploadDocument(_file: unknown): UploadResponse {
+  void _file;
   // Simulate a successful upload — no real file is stored
   return { success: true, message: "Documento subido correctamente." };
 }

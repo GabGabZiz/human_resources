@@ -14,7 +14,8 @@ Copy-Item .env.example .env
 ```
 
 El archivo `.env` no se versiona. Los valores incluidos son exclusivamente para
-desarrollo local.
+desarrollo local. Al iniciar Maven desde `backend\reclutamiento`, Spring Boot
+carga automáticamente el archivo `.env` ubicado en la raíz del repositorio.
 
 ### 2. Iniciar PostgreSQL
 

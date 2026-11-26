@@ -1,16 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mockQueryLogs } from "@/lib/mocks/logs";
-import { Log } from "@/types";
+import { BackendAuditEventsResponse, toAuditLogsResponse } from "@/lib/backend/audit";
+import { backendErrorMessage, backendUrl, readBackendBody } from "@/lib/backend/client";
+import { authorizedHeaders } from "@/lib/backend/session";
 
 export async function GET(request: NextRequest) {
-  const status = request.nextUrl.searchParams.get("status") || undefined;
-  if (status && !["success", "warning", "error"].includes(status)) return NextResponse.json({ message: "El estado seleccionado no es válido." }, { status: 400 });
-  const result = mockQueryLogs({
-    search: request.nextUrl.searchParams.get("search") || undefined,
-    module: request.nextUrl.searchParams.get("module") || undefined,
-    status: status as Log["status"] | undefined,
-    from: request.nextUrl.searchParams.get("from") || undefined,
-    to: request.nextUrl.searchParams.get("to") || undefined,
-  });
-  return NextResponse.json(result, { status: 200 });
+  const query = request.nextUrl.searchParams.toString();
+  try {
+    const response = await fetch(backendUrl(`/api/audit-events${query ? `?${query}` : ""}`), {
+      headers: authorizedHeaders(request, { Accept: "application/json" }),
+      cache: "no-store",
+    });
+    const body = await readBackendBody(response);
+    if (!response.ok) {
+      return NextResponse.json(
+        { message: backendErrorMessage(body, "No fue posible cargar los eventos de auditoría.") },
+        { status: response.status },
+      );
+    }
+    return NextResponse.json(toAuditLogsResponse(body as BackendAuditEventsResponse));
+  } catch (error) {
+    console.error("No fue posible consultar la auditoría en el backend.", error);
+    return NextResponse.json(
+      { message: "No fue posible conectar con el backend. Verifica que Spring Boot esté activo." },
+      { status: 502 },
+    );
+  }
 }

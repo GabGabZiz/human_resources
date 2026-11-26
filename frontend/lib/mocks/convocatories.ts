@@ -5,43 +5,63 @@ import {
   UploadResponse,
 } from "@/types";
 
+const MOCK_REQUIREMENT_PARAMETERS = {
+  subjectCode: "",
+  subjectName: "Asignatura por definir",
+  minimumProfessionalExperienceMonths: 36,
+  minimumTeachingExperienceMonths: 24,
+  higherEducationDiplomaRequired: true,
+  cvFormatVersion: "V.24",
+  subjectPlanFormatVersion: "V.24",
+  academicRequirements: [],
+  documentRequirements: [],
+  departmentId: "",
+  subjectId: "",
+};
+
 // Seeded convocatory list — mirrors the mockup table rows
 export const MOCK_CONVOCATORIES: Convocatory[] = [
   {
     id: "conv-001",
+    ...MOCK_REQUIREMENT_PARAMETERS,
+    callCode: "MOCK-001",
     title: "Convocatoria para Desarrollador Frontend",
     description:
       "Buscamos un desarrollador frontend con experiencia en React y Next.js.",
     requirements:
       "Experiencia mínima de 3 años, conocimientos en TypeScript y CSS.",
+    publicationDate: "2026-10-02",
     deadline: "2027-01-31",
     unit: "Tecnología",
     status: "open",
-    createdAt: "2026-10-02T14:30:00.000Z",
   },
   {
     id: "conv-002",
+    ...MOCK_REQUIREMENT_PARAMETERS,
+    callCode: "MOCK-002",
     title: "Convocatoria para Analista de Datos",
     description:
       "Se requiere un analista de datos con habilidades en Python y SQL.",
     requirements:
       "Experiencia mínima de 2 años, conocimientos en análisis estadístico.",
+    publicationDate: "2026-09-18",
     deadline: "2026-12-15",
     unit: "Planificación",
     status: "open",
-    createdAt: "2026-09-18T09:20:00.000Z",
   },
   {
     id: "conv-003",
+    ...MOCK_REQUIREMENT_PARAMETERS,
+    callCode: "MOCK-003",
     title: "Convocatoria para Gerente de Proyectos",
     description:
       "Estamos buscando un gerente de proyectos con experiencia en metodologías ágiles.",
     requirements:
       "Experiencia mínima de 5 años, certificación PMP o Scrum Master.",
+    publicationDate: "2026-10-20",
     deadline: "2027-02-28",
     unit: "Administración",
     status: "draft",
-    createdAt: "2026-10-20T16:05:00.000Z",
   },
 ];
 
@@ -62,7 +82,6 @@ export function mockCreateConvocatory(
   const convocatory: Convocatory = {
     id: `conv-${Date.now()}`,
     ...payload,
-    createdAt: new Date().toISOString(),
   };
   MOCK_CONVOCATORIES.unshift(convocatory);
   return convocatory;

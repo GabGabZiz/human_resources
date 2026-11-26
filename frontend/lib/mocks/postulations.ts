@@ -1,12 +1,18 @@
 import {
   Postulation,
   PostulationEvent,
-  PostulationPayload,
   PostulationRequirement,
   PostulationStage,
   PostulationsResponse,
   UploadResponse,
 } from "@/types";
+
+interface MockPostulationPayload {
+  candidateName: string;
+  convocatoryTitle: string;
+  applicationDate?: string;
+  status?: Postulation["status"];
+}
 
 const DEFAULT_REQUIREMENTS: Array<Pick<PostulationRequirement, "label" | "status" | "evidence">> = [
   { label: "Currículum actualizado", status: "met", evidence: "CV_postulante.pdf" },
@@ -56,6 +62,14 @@ function initialTimeline(
 function seededPostulation(data: Pick<Postulation, "id" | "candidateName" | "convocatoryTitle" | "applicationDate" | "status" | "stage" | "assignedTo" | "tags"> & { requirementOverrides?: Partial<Record<number, PostulationRequirement["status"]>> }): Postulation {
   return {
     ...data,
+    resumeId: `mock-resume-${data.id}`,
+    resumeVersion: 1,
+    candidateId: `mock-candidate-${data.id}`,
+    callId: `mock-call-${data.id}`,
+    state: data.stage === "reception" ? "received" : data.stage === "review" ? "in_review" : data.stage === "evaluation" ? "preselected" : data.stage === "shortlist" ? "in_trio" : data.status === "rejected" ? "rejected" : "approved",
+    rulesScore: null,
+    observations: "",
+    tagAssignments: data.tags.map((name, index) => ({ id: `mock-tag-${index}`, name, description: "", colorHex: "#6D28D9" })),
     requirements: requirements(data.requirementOverrides),
     timeline: initialTimeline(data.candidateName, data.applicationDate, data.stage, data.assignedTo),
   };
@@ -77,18 +91,26 @@ export function mockGetPostulations(): PostulationsResponse {
 }
 
 export function mockCreatePostulation(
-  payload: PostulationPayload,
+  payload: MockPostulationPayload,
 ): Postulation {
   const applicationDate = payload.applicationDate ?? new Date().toISOString();
   const postulation: Postulation = {
     id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    resumeId: `mock-resume-${Date.now()}`,
+    resumeVersion: 1,
+    candidateId: `mock-candidate-${Date.now()}`,
     candidateName: payload.candidateName,
+    callId: `mock-call-${Date.now()}`,
     convocatoryTitle: payload.convocatoryTitle,
     applicationDate,
     status: payload.status ?? "pending",
     stage: "reception",
+    state: "received",
+    rulesScore: null,
+    observations: "",
     assignedTo: "",
     tags: ["Nuevo"],
+    tagAssignments: [{ id: "mock-tag-new", name: "Nuevo", description: "", colorHex: "#6D28D9" }],
     requirements: requirements(),
     timeline: initialTimeline(payload.candidateName, applicationDate.slice(0, 10), "reception", ""),
   };
@@ -133,6 +155,7 @@ export function mockTransitionPostulation(id: string, toStage: PostulationStage,
   }
   const fromStage = postulation.stage;
   postulation.stage = toStage;
+  postulation.state = toStage === "reception" ? "received" : toStage === "review" ? "in_review" : toStage === "evaluation" ? "preselected" : toStage === "shortlist" ? "in_trio" : "approved";
   postulation.status = toStage === "reception" ? "pending" : toStage === "decision" ? "approved" : "in_review";
   postulation.timeline.unshift({
     ...createEvent("stage_change", "Etapa actualizada", comment?.trim() || `La postulación avanzó a ${stageLabel(toStage)}.`, author),

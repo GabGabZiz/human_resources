@@ -1,165 +1,187 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useCanWrite } from "@/components/auth/CanWrite";
+import CandidateForm, {
+  EMPTY_CANDIDATE_PAYLOAD,
+} from "@/components/candidates/CandidateForm";
+import UploadResumeModal from "@/components/resumes/UploadResumeModal";
 import {
   SearchBar,
-  FilterButton,
   Button,
   ActionMenu,
+  ConfirmDialog,
   DataTable,
   Column,
+  Modal,
+  Pagination,
+  Toast,
+  ToastMessage,
 } from "@/components/ui";
-import { Candidate, CandidatesResponse, User } from "@/types";
+import {
+  Candidate,
+  CandidateResume,
+  CandidatesResponse,
+  CandidateUpdatePayload,
+} from "@/types";
 
-// ─── Upload Modal ──────────────────────────────────────────────────────────────
-// A simple modal overlay — like a sliding drawer that covers the screen dimly
-function UploadModal({ onClose }: { onClose: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  async function handleUpload() {
-    if (!file) return;
-    setUploading(true);
-    // Call mock upload endpoint
-    await fetch("/api/candidates/upload", { method: "POST" });
-    setUploading(false);
-    setSuccess(true);
-    setTimeout(onClose, 1200);
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-gray-900">Subir Documento</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 cursor-pointer"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-
-        {/* Drop zone */}
-        <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-gray-200 rounded-xl py-10 cursor-pointer hover:border-[var(--ucb-purple)] hover:bg-purple-50/30 transition-all duration-200">
-          <svg
-            className="w-8 h-8 text-gray-300"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-            />
-          </svg>
-          <span className="text-sm text-gray-400">
-            {file ? file.name : "Haz clic o arrastra un archivo aquí"}
-          </span>
-          <input
-            type="file"
-            className="hidden"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
-
-        {success ? (
-          <p className="text-center text-green-600 font-medium text-sm">
-            ✓ Documento subido correctamente
-          </p>
-        ) : (
-          <div className="flex gap-3">
-            <Button variant="secondary" fullWidth onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button
-              fullWidth
-              loading={uploading}
-              onClick={handleUpload}
-              disabled={!file}
-            >
-              Subir
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+const PAGE_SIZE = 10;
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function CandidatosPage() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
+  const canWrite = useCanWrite();
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [documentType, setDocumentType] = useState("");
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [refreshToken, setRefreshToken] = useState(0);
   const [showUpload, setShowUpload] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Candidate | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // Load user from localStorage — like reading the session badge at the door
   useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (!stored) {
-      router.push("/auth/login");
-      return;
-    }
-    setUser(JSON.parse(stored));
-  }, [router]);
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(0);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-  // Fetch candidates through the Next.js API bridge.
+  // Fetch a single candidate page through the Next.js API bridge.
   useEffect(() => {
+    const controller = new AbortController();
+
     async function load() {
+      setLoading(true);
+      setLoadError("");
       try {
-        const res = await fetch("/api/candidates", { cache: "no-store" });
+        const params = new URLSearchParams({
+          page: String(page),
+          size: String(PAGE_SIZE),
+          sort: "id,asc",
+        });
+        if (debouncedSearch) params.set("q", debouncedSearch);
+        if (documentType) params.set("documentType", documentType);
+
+        const res = await fetch(`/api/candidates?${params.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const data = (await res.json()) as CandidatesResponse & {
           message?: string;
         };
         if (!res.ok) {
-          throw new Error(data.message ?? "No fue posible cargar los candidatos.");
+          throw new Error(
+            data.message ?? "No fue posible cargar los candidatos.",
+          );
         }
         setCandidates(data.candidates);
+        setTotal(data.total);
       } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
         setLoadError(
           error instanceof Error
             ? error.message
             : "No fue posible cargar los candidatos.",
         );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
-    load();
-  }, []);
+    void load();
+    return () => controller.abort();
+  }, [debouncedSearch, documentType, page, refreshToken]);
 
-  // Client-side search filter — like a spotlight narrowing on a stage
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    if (!q) return candidates;
-    return candidates.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.documentNumber.includes(q),
-    );
-  }, [candidates, search]);
+  async function deleteCandidate() {
+    if (!deleteTarget) return;
+
+    setDeleting(true);
+    try {
+      const response = await fetch(`/api/candidates/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const data =
+        response.status === 204
+          ? null
+          : ((await response.json()) as { message?: string });
+
+      if (!response.ok) {
+        throw new Error(
+          data?.message ?? "No fue posible eliminar el candidato.",
+        );
+      }
+
+      setCandidates((current) =>
+        current.filter((candidate) => candidate.id !== deleteTarget.id),
+      );
+      setTotal((current) => Math.max(0, current - 1));
+      if (candidates.length === 1 && page > 0)
+        setPage((current) => current - 1);
+      setRefreshToken((current) => current + 1);
+      setDeleteTarget(null);
+      setToast({
+        type: "success",
+        text: "Candidato eliminado correctamente.",
+      });
+    } catch (error) {
+      setToast({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "No fue posible eliminar el candidato.",
+      });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function createCandidate(payload: CandidateUpdatePayload) {
+    setCreating(true);
+    try {
+      const response = await fetch("/api/candidates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await response.json()) as {
+        candidate?: Candidate;
+        message?: string;
+      };
+
+      if (!response.ok || !data.candidate) {
+        throw new Error(data.message ?? "No fue posible crear el candidato.");
+      }
+
+      setShowCreate(false);
+      router.push(
+        `/home/candidates/${encodeURIComponent(data.candidate.id)}?created=true`,
+      );
+    } catch (error) {
+      setToast({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "No fue posible crear el candidato.",
+      });
+    } finally {
+      setCreating(false);
+    }
+  }
 
   // Column definitions — each is a "lens" that extracts one field from a Candidate row
   const columns: Column<Candidate>[] = [
@@ -202,15 +224,20 @@ export default function CandidatosPage() {
                 label: "Ver perfil",
                 onClick: () => router.push(`/home/candidates/${row.id}`),
               },
-              {
-                label: "Editar",
-                onClick: () => router.push(`/home/candidates/${row.id}?edit=true`),
-              },
-              {
-                label: "Eliminar",
-                onClick: () => alert(`Eliminar: ${row.name}`),
-                danger: true,
-              },
+              ...(canWrite
+                ? [
+                    {
+                      label: "Editar",
+                      onClick: () =>
+                        router.push(`/home/candidates/${row.id}?edit=true`),
+                    },
+                    {
+                      label: "Eliminar",
+                      onClick: () => setDeleteTarget(row),
+                      danger: true,
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
@@ -223,35 +250,39 @@ export default function CandidatosPage() {
 
   return (
     <AppShell user={user}>
+      <Toast message={toast} onClose={() => setToast(null)} />
       {/* Page header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
           Candidatos
         </h1>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => router.push("/home/candidates/duplicates")}
-          >
-            Revisar duplicados
-          </Button>
-          <Button onClick={() => setShowUpload(true)}>
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        {canWrite ? (
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => router.push("/home/candidates/duplicates")}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            Importar candidatos
-          </Button>
-        </div>
+              Revisar duplicados
+            </Button>
+            <Button variant="secondary" onClick={() => setShowUpload(true)}>
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Registrar hoja de vida
+            </Button>
+            <Button onClick={() => setShowCreate(true)}>Nuevo candidato</Button>
+          </div>
+        ) : null}
       </div>
 
       {/* Search + filter bar */}
@@ -261,7 +292,20 @@ export default function CandidatosPage() {
           onChange={setSearch}
           placeholder="Buscar por nombre, correo o documento..."
         />
-        <FilterButton />
+        <select
+          aria-label="Filtrar por tipo de documento"
+          value={documentType}
+          onChange={(event) => {
+            setDocumentType(event.target.value);
+            setPage(0);
+          }}
+          className="rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-600 focus:border-[var(--ucb-purple)] focus:outline-none focus:ring-2 focus:ring-[var(--ucb-purple)]/20"
+        >
+          <option value="">Todos los documentos</option>
+          <option value="CI">Cédula de identidad</option>
+          <option value="PASAPORTE">Pasaporte</option>
+          <option value="DNI">DNI</option>
+        </select>
       </div>
 
       {/* Table */}
@@ -277,16 +321,84 @@ export default function CandidatosPage() {
           {loadError}
         </div>
       ) : (
-        <DataTable<Candidate>
-          columns={columns}
-          rows={filtered}
-          keyField="id"
-          emptyMessage="No se encontraron candidatos."
-        />
+        <>
+          <DataTable<Candidate>
+            columns={columns}
+            rows={candidates}
+            keyField="id"
+            rowOffset={page * PAGE_SIZE}
+            emptyMessage="No se encontraron candidatos."
+          />
+          <Pagination
+            page={page + 1}
+            pageSize={PAGE_SIZE}
+            total={total}
+            onPageChange={(nextPage) => setPage(nextPage - 1)}
+          />
+        </>
       )}
 
-      {/* Upload modal */}
-      {showUpload && <UploadModal onClose={() => setShowUpload(false)} />}
+      {canWrite && showUpload ? (
+        <UploadResumeModal
+          open
+          defaultMode="new"
+          onClose={() => setShowUpload(false)}
+          onUploaded={async (
+            resume: CandidateResume,
+            createdCandidate: boolean,
+            _manualEntry: boolean,
+            postulation,
+          ) => {
+            setShowUpload(false);
+            const query = new URLSearchParams({
+              tab: "resumes",
+              resumeImported: "true",
+            });
+            if (createdCandidate) query.set("created", "true");
+            if (postulation) query.set("postulationCreated", "true");
+            router.push(
+              `/home/candidates/${encodeURIComponent(resume.candidateId)}?${query.toString()}`,
+            );
+          }}
+        />
+      ) : null}
+      {canWrite ? (
+        <Modal
+          open={showCreate}
+          title="Nuevo candidato"
+          description="Registra los datos personales del candidato. Los campos marcados son obligatorios."
+          onClose={() => {
+            if (!creating) setShowCreate(false);
+          }}
+          size="2xl"
+        >
+          <CandidateForm
+            initialValue={EMPTY_CANDIDATE_PAYLOAD}
+            saving={creating}
+            submitLabel="Crear candidato"
+            onCancel={() => setShowCreate(false)}
+            onSubmit={createCandidate}
+          />
+        </Modal>
+      ) : null}
+      {canWrite ? (
+        <ConfirmDialog
+          open={deleteTarget !== null}
+          title="Eliminar candidato"
+          message={
+            deleteTarget
+              ? `¿Estás seguro de eliminar a ${deleteTarget.name}? Esta acción no se puede deshacer.`
+              : ""
+          }
+          confirmLabel="Eliminar"
+          danger
+          loading={deleting}
+          onConfirm={() => void deleteCandidate()}
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        />
+      ) : null}
     </AppShell>
   );
 }

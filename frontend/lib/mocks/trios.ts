@@ -48,7 +48,11 @@ function memberFromEvaluation(id: string) {
     postulationId: evaluation.postulationId,
     candidateName: evaluation.candidateName,
     totalScore: evaluation.totalScore,
+    profileCompletionPercentage: evaluation.completionPercentage ?? 75,
+    requirementCompliancePercentage: 80,
+    mandatoryRequirementsMet: true,
     rank: evaluation.rank,
+    justification: "Perfil seleccionado por su evaluación y adecuación a la convocatoria.",
   };
 }
 
@@ -68,7 +72,7 @@ export function mockGetEligibleCandidates(convocatoryTitle?: string): CandidateE
 }
 
 export function mockCreateTrio(payload: TrioPayload): Trio {
-  const members = payload.evaluationIds.map(memberFromEvaluation);
+  const members = (payload.evaluationIds ?? []).map(memberFromEvaluation);
   const trio: Trio = {
     id: `trio-${Date.now()}`,
     name: payload.name,
@@ -77,7 +81,7 @@ export function mockCreateTrio(payload: TrioPayload): Trio {
     memberThree: members[2]?.candidateName ?? "",
     status: payload.status,
     convocatoryTitle: payload.convocatoryTitle,
-    justification: payload.justification,
+    justification: payload.members.map((member) => member.justification).join("\n\n"),
     members,
     createdAt: new Date().toISOString(),
     createdBy: payload.createdBy,

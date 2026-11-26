@@ -8,13 +8,14 @@ interface ModalProps {
   description?: string;
   onClose: () => void;
   children: React.ReactNode;
-  size?: "md" | "lg" | "xl";
+  size?: "md" | "lg" | "xl" | "2xl";
 }
 
 const sizes = {
-  md: "max-w-lg",
-  lg: "max-w-2xl",
-  xl: "max-w-4xl",
+  md: "32rem",
+  lg: "42rem",
+  xl: "56rem",
+  "2xl": "72rem",
 };
 
 export default function Modal({
@@ -26,6 +27,11 @@ export default function Modal({
   size = "lg",
 }: ModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -34,14 +40,14 @@ export default function Modal({
     closeButtonRef.current?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -56,7 +62,8 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl ${sizes[size]}`}
+        className="max-h-[calc(100vh-2rem)] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        style={{ maxWidth: sizes[size] }}
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-5 border-b border-gray-100 bg-white px-6 py-5">
           <div>

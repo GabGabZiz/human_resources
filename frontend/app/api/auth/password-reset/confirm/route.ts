@@ -1,0 +1,3 @@
+import { NextRequest, NextResponse } from "next/server";
+import { backendErrorMessage, backendUrl, readBackendBody } from "@/lib/backend/client";
+export async function POST(request: NextRequest) { const payload = await request.json(); const response = await fetch(backendUrl("/api/auth/password-reset/confirm"), { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" }); const body = await readBackendBody(response); if (!response.ok) return NextResponse.json({ message: backendErrorMessage(body, "No fue posible cambiar la contraseña.") }, { status: response.status }); return NextResponse.json(body); }

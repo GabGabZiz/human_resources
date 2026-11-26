@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { User } from "@/types";
 
 // Each nav item: label shown + the route it links to + optional icon name
 interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
+  roles?: User["role"][];
 }
 
 // Nav sections group related items under a heading — like chapters in a book
@@ -32,6 +34,11 @@ const icons = {
         strokeWidth={1.8}
         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
       />
+    </svg>
+  ),
+  asignaturas: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5v-15zM4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 18.5" />
     </svg>
   ),
   candidatos: (
@@ -188,21 +195,6 @@ const icons = {
       />
     </svg>
   ),
-  retention: (
-    <svg
-      className="w-4 h-4"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M6 3h12M6 21h12M8 3v4a4 4 0 001.172 2.828L12 12.657l2.828-2.829A4 4 0 0016 7V3M8 21v-4a4 4 0 011.172-2.828L12 11.343l2.828 2.829A4 4 0 0116 17v4"
-      />
-    </svg>
-  ),
   /*   ajustes: (
     <svg
       className="w-4 h-4"
@@ -224,21 +216,6 @@ const icons = {
       />
     </svg>
   ), */
-  help: (
-    <svg
-      className="w-4 h-4"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-      />
-    </svg>
-  ),
   logout: (
     <svg
       className="w-4 h-4"
@@ -264,6 +241,11 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Convocatoria",
         href: "/home/convocatory",
         icon: icons.convocatoria,
+      },
+      {
+        label: "Asignaturas",
+        href: "/home/subjects",
+        icon: icons.asignaturas,
       },
       {
         label: "Candidatos",
@@ -299,6 +281,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Creación de Ternas",
         href: "/home/trios/create",
         icon: icons.hojas,
+        roles: ["admin", "manager"],
       },
       { label: "Ternas", href: "/home/trios", icon: icons.ternas },
     ],
@@ -310,22 +293,24 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Control de Acceso",
         href: "/home/access-management",
         icon: icons.control,
+        roles: ["admin"],
       },
-      { label: "Auditoría", href: "/home/audit", icon: icons.logs },
-      { label: "Retención", href: "/home/retention", icon: icons.retention },
+      { label: "Auditoría", href: "/home/audit", icon: icons.logs, roles: ["admin"] },
       /* { label: "Ajustes", href: "/home/settings", icon: icons.ajustes }, */
     ],
   },
 ];
 
-const BOTTOM_ITEMS = [
-  { label: "Ayuda", href: "/dashboard/ayuda", icon: icons.help },
-];
-
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const visibleSections = NAV_SECTIONS
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.roles || (user && item.roles.includes(user.role))),
+    }))
+    .filter((section) => section.items.length > 0);
 
   function handleLogout() {
     logout();
@@ -350,7 +335,7 @@ export default function Sidebar() {
 
       {/* Scrollable nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2">
-        {NAV_SECTIONS.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.heading} className="mb-4">
             {section.heading && (
               <p className="px-3 mb-1 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
@@ -386,16 +371,6 @@ export default function Sidebar() {
 
       {/* Bottom fixed items */}
       <div className="border-t border-gray-100 py-2 px-2">
-        {BOTTOM_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-all duration-150"
-          >
-            <span className="text-gray-400">{item.icon}</span>
-            {item.label}
-          </Link>
-        ))}
         <button
           type="button"
           onClick={handleLogout}

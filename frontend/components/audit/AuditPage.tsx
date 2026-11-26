@@ -11,7 +11,6 @@ import {
   EmptyState,
   ErrorState,
   Modal,
-  SearchBar,
   TableSkeleton,
   Toast,
   ToastMessage,
@@ -20,8 +19,12 @@ import { Log, LogsResponse } from "@/types";
 
 type AuditStatus = "all" | Log["status"];
 
+interface AuditLogRow extends Log {
+  occurrenceCount?: number;
+  firstOccurrenceAt?: string;
+}
+
 interface AuditFilters {
-  search: string;
   module: string;
   status: AuditStatus;
   from: string;
@@ -29,7 +32,6 @@ interface AuditFilters {
 }
 
 const EMPTY_FILTERS: AuditFilters = {
-  search: "",
   module: "all",
   status: "all",
   from: "",
@@ -39,9 +41,14 @@ const EMPTY_FILTERS: AuditFilters = {
 const MODULES = [
   "Autenticacion",
   "Convocatorias",
+  "Asignaturas",
   "Candidatos",
   "Hojas de vida",
   "Postulaciones",
+  "Evaluaciones",
+  "Ternas",
+  "Dashboard",
+  "Catálogos",
   "Control de acceso",
   "Auditoría",
 ];
@@ -54,7 +61,7 @@ const STATUS_STYLES: Record<Log["status"], { label: string; className: string }>
 
 export default function AuditPage() {
   return (
-    <RequireAuth>
+    <RequireAuth allowedRoles={["admin"]}>
       <AuditContent />
     </RequireAuth>
   );
@@ -62,7 +69,7 @@ export default function AuditPage() {
 
 function AuditContent() {
   const { user } = useAuth();
-  const [logs, setLogs] = useState<Log[]>([]);
+  const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState<AuditFilters>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<AuditFilters>(EMPTY_FILTERS);
@@ -73,6 +80,10 @@ function AuditContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const dateRangeError = filters.from && filters.to && filters.from > filters.to
+    ? "La fecha inicial no puede ser posterior a la fecha final."
+    : "";
+  const activeFilterLabels = describeFilters(appliedFilters);
 
   const load = useCallback(async (nextFilters: AuditFilters) => {
     setLoading(true);
@@ -82,7 +93,7 @@ function AuditContent() {
       const response = await fetch(`/api/logs?${params.toString()}`, { cache: "no-store" });
       const data = (await response.json()) as LogsResponse & { message?: string };
       if (!response.ok) throw new Error(data.message ?? "No fue posible cargar los eventos de auditoría.");
-      setLogs(data.logs);
+      setLogs(compactSessionValidations(data.logs));
       setTotal(data.total);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "No fue posible cargar los eventos de auditoría.");
@@ -96,6 +107,7 @@ function AuditContent() {
   }, [load]);
 
   function applyFilters() {
+    if (dateRangeError) return;
     setAppliedFilters(filters);
     void load(filters);
   }
@@ -106,7 +118,7 @@ function AuditContent() {
     void load(EMPTY_FILTERS);
   }
 
-  async function openDetail(log: Log) {
+  async function openDetail(log: AuditLogRow) {
     setDetail(log);
     setDetailLoading(true);
     setDetailError("");
@@ -114,7 +126,11 @@ function AuditContent() {
       const response = await fetch(`/api/logs/${log.id}`, { cache: "no-store" });
       const data = (await response.json()) as { log?: Log; message?: string };
       if (!response.ok || !data.log) throw new Error(data.message ?? "No fue posible cargar el detalle del evento.");
-      setDetail(data.log);
+      setDetail({
+        ...data.log,
+        occurrenceCount: log.occurrenceCount,
+        firstOccurrenceAt: log.firstOccurrenceAt,
+      } as AuditLogRow);
     } catch (loadError) {
       setDetailError(loadError instanceof Error ? loadError.message : "No fue posible cargar el detalle del evento.");
     } finally {
@@ -152,7 +168,10 @@ function AuditContent() {
     }
   }
 
-  const columns: Column<Log>[] = [
+  const validationGroups = logs.filter((log) => (log.occurrenceCount ?? 1) > 1);
+  const summarizedValidations = validationGroups.reduce((count, log) => count + (log.occurrenceCount ?? 1), 0);
+
+  const columns: Column<AuditLogRow>[] = [
     {
       key: "timestamp",
       header: "Fecha y hora",
@@ -173,7 +192,16 @@ function AuditContent() {
     {
       key: "action",
       header: "Acción",
-      render: (row) => <span className="text-gray-700">{row.action}</span>,
+      render: (row) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-gray-700">{row.action}</span>
+          {(row.occurrenceCount ?? 1) > 1 ? (
+            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+              {row.occurrenceCount} verificaciones
+            </span>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: "module",
@@ -201,13 +229,13 @@ function AuditContent() {
   ];
 
   if (!user) return null;
-  if (user.role === "viewer") {
+  if (user.role !== "admin") {
     return (
       <AppShell user={user} pageTitle="Auditoría">
         <div className="rounded-2xl border border-amber-100 bg-white px-6 py-14 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-xl text-amber-600">!</div>
           <h1 className="mt-4 font-bold text-gray-900">Acceso restringido</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">Los registros de auditoría están disponibles para administradores y gestores autorizados.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">Los registros de auditoría están disponibles únicamente para administradores.</p>
         </div>
       </AppShell>
     );
@@ -227,9 +255,14 @@ function AuditContent() {
           </Button>
         </div>
 
-        <section className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(240px,1fr)_180px_160px_155px_155px]">
-            <SearchBar value={filters.search} onChange={(search) => setFilters((current) => ({ ...current, search }))} placeholder="Usuario, acción, recurso o solicitud..." />
+        <form
+          className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyFilters();
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select value={filters.module} onChange={(event) => setFilters((current) => ({ ...current, module: event.target.value }))} className="rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-600">
               <option value="all">Todos los módulos</option>
               {MODULES.map((module) => <option key={module} value={module}>{module}</option>)}
@@ -240,17 +273,21 @@ function AuditContent() {
               <option value="warning">Advertencias</option>
               <option value="error">Errores</option>
             </select>
-            <DateField label="Desde" value={filters.from} onChange={(from) => setFilters((current) => ({ ...current, from }))} />
-            <DateField label="Hasta" value={filters.to} onChange={(to) => setFilters((current) => ({ ...current, to }))} />
+            <DateField label="Desde" value={filters.from} max={filters.to || undefined} onChange={(from) => setFilters((current) => ({ ...current, from }))} />
+            <DateField label="Hasta" value={filters.to} min={filters.from || undefined} onChange={(to) => setFilters((current) => ({ ...current, to }))} />
           </div>
+          {dateRangeError ? <p className="mt-2 text-sm font-medium text-red-600">{dateRangeError}</p> : null}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
-            <p className="text-sm text-gray-500"><span className="font-semibold text-gray-800">{total}</span> eventos encontrados</p>
+            <div>
+              <p className="text-sm text-gray-500"><span className="font-semibold text-gray-800">{total}</span> eventos encontrados{summarizedValidations > 0 ? ` · ${summarizedValidations} validaciones resumidas en ${validationGroups.length} ${validationGroups.length === 1 ? "fila" : "filas"}` : ""}</p>
+              {activeFilterLabels.length > 0 ? <p className="mt-1 text-xs text-gray-400">Filtros activos: {activeFilterLabels.join(" · ")}</p> : null}
+            </div>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={clearFilters}>Limpiar</Button>
-              <Button onClick={applyFilters}>Aplicar filtros</Button>
+              <Button type="button" variant="ghost" onClick={clearFilters}>Limpiar</Button>
+              <Button type="submit" disabled={Boolean(dateRangeError) || loading}>Aplicar filtros</Button>
             </div>
           </div>
-        </section>
+        </form>
 
         {loading ? <TableSkeleton rows={5} /> : null}
         {!loading && error ? <ErrorState message={error} onRetry={() => void load(appliedFilters)} /> : null}
@@ -263,22 +300,29 @@ function AuditContent() {
   );
 }
 
-function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function DateField({ label, value, min, max, onChange }: { label: string; value: string; min?: string; max?: string; onChange: (value: string) => void }) {
   return (
     <label className="relative">
       <span className="absolute left-3 top-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">{label}</span>
-      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="h-full min-h-[42px] w-full rounded-lg border border-gray-200 bg-white px-3 pb-1 pt-4 text-sm text-gray-600" />
+      <input type="date" value={value} min={min} max={max} onChange={(event) => onChange(event.target.value)} className="h-full min-h-[42px] w-full rounded-lg border border-gray-200 bg-white px-3 pb-1 pt-4 text-sm text-gray-600" />
     </label>
   );
 }
 
-function AuditDetail({ log, loading, error, onClose }: { log: Log | null; loading: boolean; error: string; onClose: () => void }) {
+function AuditDetail({ log, loading, error, onClose }: { log: AuditLogRow | null; loading: boolean; error: string; onClose: () => void }) {
   return (
     <Modal open={log !== null} title="Detalle del evento" description="Registro de solo lectura generado por el sistema." onClose={onClose} size="lg">
       {loading ? <div className="py-12 text-center text-sm text-gray-400">Cargando detalle...</div> : null}
       {!loading && error ? <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{error}</div> : null}
       {!loading && !error && log ? (
         <div className="space-y-5">
+          {(log.occurrenceCount ?? 1) > 1 ? (
+            <section className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
+              Esta fila resume {log.occurrenceCount} verificaciones consecutivas de la misma sesión
+              {log.firstOccurrenceAt ? ` entre ${new Date(log.firstOccurrenceAt).toLocaleTimeString("es-BO")} y ${new Date(log.timestamp).toLocaleTimeString("es-BO")}` : ""}.
+              Los eventos individuales permanecen almacenados y se incluyen en la exportación CSV.
+            </section>
+          ) : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <DetailItem label="Fecha y hora" value={new Date(log.timestamp).toLocaleString("es-BO")} />
             <DetailItem label="Resultado" value={STATUS_STYLES[log.status].label} />
@@ -313,10 +357,48 @@ function JsonSnapshot({ title, value, empty }: { title: string; value?: Record<s
 
 function toSearchParams(filters: AuditFilters) {
   const params = new URLSearchParams();
-  if (filters.search.trim()) params.set("search", filters.search.trim());
   if (filters.module !== "all") params.set("module", filters.module);
   if (filters.status !== "all") params.set("status", filters.status);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
+  params.set("size", "500");
   return params;
+}
+
+function describeFilters(filters: AuditFilters) {
+  const labels: string[] = [];
+  if (filters.module !== "all") labels.push(`Módulo: ${filters.module}`);
+  if (filters.status !== "all") labels.push(`Resultado: ${STATUS_STYLES[filters.status].label}`);
+  if (filters.from) labels.push(`Desde: ${filters.from}`);
+  if (filters.to) labels.push(`Hasta: ${filters.to}`);
+  return labels;
+}
+
+function compactSessionValidations(source: Log[]): AuditLogRow[] {
+  const rows: AuditLogRow[] = [];
+  for (const log of source) {
+    const previous = rows.at(-1);
+    const isRoutineValidation = log.action === "Validó la sesión activa" && log.status === "success";
+    const previousIsSameValidation = previous
+      && previous.action === log.action
+      && previous.user === log.user
+      && previous.status === log.status
+      && previous.module === log.module;
+    const previousOldest = previous?.firstOccurrenceAt ?? previous?.timestamp;
+    const withinOneMinute = previousOldest
+      ? Math.abs(new Date(previousOldest).getTime() - new Date(log.timestamp).getTime()) <= 60_000
+      : false;
+
+    if (isRoutineValidation && previousIsSameValidation && withinOneMinute) {
+      previous.occurrenceCount = (previous.occurrenceCount ?? 1) + 1;
+      previous.firstOccurrenceAt = log.timestamp;
+      continue;
+    }
+    rows.push({
+      ...log,
+      occurrenceCount: 1,
+      firstOccurrenceAt: log.timestamp,
+    });
+  }
+  return rows;
 }

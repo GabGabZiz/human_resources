@@ -17,6 +17,7 @@ interface DataTableProps<T> {
   rows: T[];
   keyField: keyof T;
   emptyMessage?: string;
+  rowOffset?: number;
 }
 
 export default function DataTable<T>({
@@ -24,6 +25,7 @@ export default function DataTable<T>({
   rows,
   keyField,
   emptyMessage = "No hay datos disponibles.",
+  rowOffset = 0,
 }: DataTableProps<T>) {
   return (
     <div className="w-full overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -65,7 +67,7 @@ export default function DataTable<T>({
               >
                 {/* Row number */}
                 <td className="px-5 py-3.5 text-gray-400 font-medium text-xs">
-                  {index + 1}.
+                  {rowOffset + index + 1}.
                 </td>
                 {columns.map((col) => (
                   <td

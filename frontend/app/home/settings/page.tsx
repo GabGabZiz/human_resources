@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout";
+import { useAuth } from "@/components/auth/AuthProvider";
 import SettingsForm from "@/components/settings/SettingsForm";
-import { SettingsData, SettingsResponse, User } from "@/types";
+import { SettingsData, SettingsResponse } from "@/types";
 
 const DEFAULT_SETTINGS: SettingsData = {
   companyName: "",
@@ -17,22 +17,11 @@ const DEFAULT_SETTINGS: SettingsData = {
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function SettingsPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
   const [settings, setSettings] = useState<SettingsData>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-
-  // Load user from localStorage — like reading the session badge at the door
-  useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (!stored) {
-      router.push("/auth/login");
-      return;
-    }
-    setUser(JSON.parse(stored));
-  }, [router]);
 
   // Fetch settings from mock endpoint on mount
   useEffect(() => {

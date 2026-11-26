@@ -12,3 +12,40 @@ body {
   @apply bg-gray-50 text-gray-800;
   font-family: "Segoe UI", system-ui, sans-serif;
 }
+
+.candidate-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0.875rem;
+  row-gap: 0.5rem;
+}
+
+.candidate-form-grid input {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.candidate-form-grid label {
+  font-size: 0.65rem;
+  line-height: 0.85rem;
+}
+
+.candidate-form-span-2 {
+  grid-column: span 1;
+}
+
+@media (min-width: 640px) {
+  .candidate-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .candidate-form-span-2 {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .candidate-form-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
