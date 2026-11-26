@@ -1,5 +1,10 @@
 package bo.ucb.rrhh.reclutamiento.candidate.api.dto;
 
+import bo.ucb.rrhh.reclutamiento.candidate.domain.AcademicClassificationStatus;
+import bo.ucb.rrhh.reclutamiento.candidate.domain.AcademicLevel;
+import bo.ucb.rrhh.reclutamiento.candidate.domain.EducationType;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record AcademicGradeResponse(
@@ -8,6 +13,10 @@ public record AcademicGradeResponse(
         String title,
         String institution,
         String grade,
-        LocalDate graduationDate
+        LocalDate graduationDate,
+        AcademicLevel academicLevel,
+        EducationType educationType,
+        AcademicClassificationStatus classificationStatus,
+        BigDecimal classificationConfidence
 ) {
 }

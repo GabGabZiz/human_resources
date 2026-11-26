@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface LanguageSkillRepository extends JpaRepository<LanguageSkill, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = "resume")
     List<LanguageSkill> findByResumeIdOrderByLanguageNameAsc(Long resumeId);
 

@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface AuditActivityRepository extends JpaRepository<AuditActivity, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = {"resume", "type"})
     List<AuditActivity> findByResumeIdOrderByActivityDateDesc(Long resumeId);
 

@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface RelativeDeclarationRepository extends JpaRepository<RelativeDeclaration, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = "resume")
     List<RelativeDeclaration> findByResumeIdOrderByFullNameAsc(Long resumeId);
 

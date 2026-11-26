@@ -37,5 +37,29 @@ public class Resume extends AuditableEntity {
 
     @Column(columnDefinition = "text")
     private String comment;
+
+    @Column(name = "file_name", length = 255)
+    private String fileName;
+
+    @Column(name = "storage_key", length = 100, unique = true)
+    private String storageKey;
+
+    @Column(name = "content_type", length = 100)
+    private String contentType;
+
+    @Column(name = "file_size")
+    private Long fileSize;
+
+    @Column(name = "content_hash", length = 64)
+    private String contentHash;
+
+    @Column(name = "extraction_status", nullable = false, length = 30)
+    private String extractionStatus = "not_processed";
+
+    @Column(name = "extracted_records", nullable = false)
+    private Integer extractedRecords = 0;
+
+    @Column(name = "extraction_warnings", columnDefinition = "TEXT")
+    private String extractionWarnings;
 }
 

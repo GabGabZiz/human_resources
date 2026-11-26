@@ -1,5 +1,7 @@
 package bo.ucb.rrhh.reclutamiento.candidate.api.dto;
 
+import bo.ucb.rrhh.reclutamiento.candidate.domain.CandidateAvailability;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
@@ -23,6 +25,10 @@ public record CandidateResponse(
         String homeTelephone,
         String cellphone,
         String email,
-        OffsetDateTime createdAt
+        CandidateAvailability availability,
+        LocalDate availableFrom,
+        OffsetDateTime createdAt,
+        boolean active,
+        Long mergedIntoCandidateId
 ) {
 }

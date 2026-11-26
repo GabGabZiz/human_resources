@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface DistinctionRepository extends JpaRepository<Distinction, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = {"resume", "distinctionClass", "distinctionType"})
     List<Distinction> findByResumeIdOrderByDistinctionDateDesc(Long resumeId);
 

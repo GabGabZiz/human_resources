@@ -88,9 +88,31 @@ class CandidateControllerIntegrationTests {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Error de validación"))
+                .andExpect(jsonPath("$.errorCount").value(5))
                 .andExpect(jsonPath("$.errors.firstLastName").exists())
                 .andExpect(jsonPath("$.errors.birthdate").exists())
-                .andExpect(jsonPath("$.errors.email").exists());
+                .andExpect(jsonPath("$.errors.email")
+                        .value("El correo electrónico no tiene un formato válido."));
+    }
+
+    @Test
+    void explainsUnreadableCandidateDate() throws Exception {
+        mockMvc.perform(post("/api/candidates")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstLastName":"Pérez",
+                                  "names":"Ana",
+                                  "documentType":"CI",
+                                  "documentNumber":"%s",
+                                  "birthdate":"31/02/2000"
+                                }
+                                """.formatted(uniqueDocumentNumber())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Formato de solicitud inválido"))
+                .andExpect(jsonPath("$.detail").value(
+                        "No fue posible interpretar uno o más datos. Revisa especialmente fechas, números y opciones seleccionadas."
+                ));
     }
 
     @Test

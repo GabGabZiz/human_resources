@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "academic_grade")
@@ -26,5 +27,20 @@ public class AcademicGrade {
     @Column(nullable = false, length = 200) private String institution;
     @Column(nullable = false, length = 100) private String grade;
     @Column(name = "graduation_date", nullable = false) private LocalDate graduationDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "academic_level", length = 30)
+    private AcademicLevel academicLevel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "education_type", nullable = false, length = 30)
+    private EducationType educationType = EducationType.OTHER;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "classification_status", nullable = false, length = 30)
+    private AcademicClassificationStatus classificationStatus = AcademicClassificationStatus.PENDING_REVIEW;
+
+    @Column(name = "classification_confidence", precision = 4, scale = 3)
+    private BigDecimal classificationConfidence = BigDecimal.ZERO;
 }
 

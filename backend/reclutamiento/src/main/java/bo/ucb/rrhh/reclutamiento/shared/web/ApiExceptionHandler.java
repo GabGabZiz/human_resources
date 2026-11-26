@@ -6,7 +6,11 @@ import bo.ucb.rrhh.reclutamiento.candidate.application.AuditActivityNotFoundExce
 import bo.ucb.rrhh.reclutamiento.candidate.application.CatalogEntryInUseException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.CatalogNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.CandidateDeletionConflictException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.CandidateDuplicateNotFoundException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.CandidateDuplicateResolutionException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.CandidateNotFoundException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.CandidateDocumentNotFoundException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.CandidateDocumentStorageException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.DuplicateCandidateException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.DuplicateCatalogEntryException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.DistinctionNotFoundException;
@@ -14,10 +18,16 @@ import bo.ucb.rrhh.reclutamiento.candidate.application.CurrentJobAlreadyExistsEx
 import bo.ucb.rrhh.reclutamiento.candidate.application.CurrentJobNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.CourseTaughtNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.LanguageSkillNotFoundException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.InvalidResumeFileException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.InvalidCandidateDocumentException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.InvalidUcbResumeFormatException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.InvalidExperienceDateRangeException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.ProfessionalExperienceNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.PublicationNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.ResumeDeletionConflictException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.ResumeCandidateMismatchException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.ResumeFileStorageException;
+import bo.ucb.rrhh.reclutamiento.candidate.application.ResumeFileNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.ResumeNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.RelativeDeclarationNotFoundException;
 import bo.ucb.rrhh.reclutamiento.candidate.application.TeachingExperienceNotFoundException;
@@ -27,20 +37,34 @@ import bo.ucb.rrhh.reclutamiento.recruitment.application.InvalidRecruitmentReque
 import bo.ucb.rrhh.reclutamiento.recruitment.application.RecruitmentConflictException;
 import bo.ucb.rrhh.reclutamiento.recruitment.application.RecruitmentNotFoundException;
 import bo.ucb.rrhh.reclutamiento.security.application.NotAuthenticatedException;
+import bo.ucb.rrhh.reclutamiento.security.application.LoginRejectedException;
 import bo.ucb.rrhh.reclutamiento.security.application.SecurityConflictException;
 import bo.ucb.rrhh.reclutamiento.security.application.SecurityResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ProblemDetail> handleUnreadableRequest(
+            HttpMessageNotReadableException exception
+    ) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "Formato de solicitud inválido",
+                "No fue posible interpretar uno o más datos. Revisa especialmente fechas, números y opciones seleccionadas."
+        );
+    }
 
     @ExceptionHandler(SecurityResourceNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleSecurityNotFound(
@@ -57,6 +81,14 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotAuthenticatedException.class)
     public ResponseEntity<ProblemDetail> handleNotAuthenticated(NotAuthenticatedException exception) {
         return problem(HttpStatus.UNAUTHORIZED, "Autenticación requerida", exception.getMessage());
+    }
+
+    @ExceptionHandler(LoginRejectedException.class)
+    public ResponseEntity<ProblemDetail> handleLoginRejected(LoginRejectedException exception) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
+        detail.setTitle("Inicio de sesión rechazado");
+        detail.setProperty("field", exception.getField());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(detail);
     }
 
     @ExceptionHandler(RecruitmentNotFoundException.class)
@@ -85,6 +117,27 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Recurso no encontrado", exception.getMessage());
     }
 
+    @ExceptionHandler(CandidateDocumentNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleCandidateDocumentNotFound(
+            CandidateDocumentNotFoundException exception
+    ) {
+        return problem(HttpStatus.NOT_FOUND, "Documento de respaldo no encontrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCandidateDocumentException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidCandidateDocument(
+            InvalidCandidateDocumentException exception
+    ) {
+        return problem(HttpStatus.BAD_REQUEST, "Documento de respaldo inválido", exception.getMessage());
+    }
+
+    @ExceptionHandler(CandidateDocumentStorageException.class)
+    public ResponseEntity<ProblemDetail> handleCandidateDocumentStorage(
+            CandidateDocumentStorageException exception
+    ) {
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Error de almacenamiento", exception.getMessage());
+    }
+
     @ExceptionHandler(DuplicateCandidateException.class)
     public ResponseEntity<ProblemDetail> handleDuplicate(DuplicateCandidateException exception) {
         return problem(HttpStatus.CONFLICT, "Candidato duplicado", exception.getMessage());
@@ -97,9 +150,30 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.CONFLICT, "No se puede eliminar el candidato", exception.getMessage());
     }
 
+    @ExceptionHandler(CandidateDuplicateNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleCandidateDuplicateNotFound(
+            CandidateDuplicateNotFoundException exception
+    ) {
+        return problem(HttpStatus.NOT_FOUND, "Caso de duplicidad no encontrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(CandidateDuplicateResolutionException.class)
+    public ResponseEntity<ProblemDetail> handleCandidateDuplicateResolution(
+            CandidateDuplicateResolutionException exception
+    ) {
+        return problem(HttpStatus.CONFLICT, "No se pudo resolver la duplicidad", exception.getMessage());
+    }
+
     @ExceptionHandler(ResumeNotFoundException.class)
     public ResponseEntity<ProblemDetail> handleResumeNotFound(ResumeNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "Currículum no encontrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(ResumeFileNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleResumeFileNotFound(
+            ResumeFileNotFoundException exception
+    ) {
+        return problem(HttpStatus.NOT_FOUND, "PDF no encontrado", exception.getMessage());
     }
 
     @ExceptionHandler(ResumeDeletionConflictException.class)
@@ -107,6 +181,58 @@ public class ApiExceptionHandler {
             ResumeDeletionConflictException exception
     ) {
         return problem(HttpStatus.CONFLICT, "No se puede eliminar el currículum", exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidResumeFileException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidResumeFile(
+            InvalidResumeFileException exception
+    ) {
+        return problem(HttpStatus.BAD_REQUEST, "Archivo PDF inválido", exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidUcbResumeFormatException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidUcbResumeFormat(
+            InvalidUcbResumeFormatException exception
+    ) {
+        return problem(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "Formato de hoja de vida no reconocido",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(ResumeCandidateMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleResumeCandidateMismatch(
+            ResumeCandidateMismatchException exception
+    ) {
+        return problem(
+                HttpStatus.CONFLICT,
+                "La hoja de vida no corresponde al candidato",
+                exception.getMessage()
+        );
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> handleMaximumUploadSize(
+            MaxUploadSizeExceededException exception
+    ) {
+        return problem(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "Carga de archivos rechazada",
+                "La carga supera los límites permitidos: 10 MB por archivo; "
+                        + "para OCR se admiten hasta 10 imágenes y 40 MB en total"
+        );
+    }
+
+    @ExceptionHandler(ResumeFileStorageException.class)
+    public ResponseEntity<ProblemDetail> handleResumeFileStorage(
+            ResumeFileStorageException exception
+    ) {
+        return problem(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error de almacenamiento",
+                exception.getMessage()
+        );
     }
 
     @ExceptionHandler(AcademicGradeNotFoundException.class)
@@ -239,6 +365,7 @@ public class ApiExceptionHandler {
         );
         detail.setTitle("Error de validación");
         detail.setProperty("errors", errors);
+        detail.setProperty("errorCount", errors.size());
         return ResponseEntity.badRequest().body(detail);
     }
 

@@ -4,6 +4,7 @@ import bo.ucb.rrhh.reclutamiento.candidate.api.dto.CandidateResponse;
 import bo.ucb.rrhh.reclutamiento.candidate.api.dto.CreateCandidateRequest;
 import bo.ucb.rrhh.reclutamiento.candidate.domain.Candidate;
 import bo.ucb.rrhh.reclutamiento.candidate.repository.CandidateRepository;
+import bo.ucb.rrhh.reclutamiento.candidate.repository.CandidateDuplicateCaseRepository;
 import bo.ucb.rrhh.reclutamiento.shared.persistence.AuditMetadataProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -20,7 +21,9 @@ import java.util.Locale;
 public class CandidateService {
 
     private final CandidateRepository candidateRepository;
+    private final CandidateDuplicateCaseRepository duplicateCaseRepository;
     private final AuditMetadataProvider auditMetadataProvider;
+    private final CandidateDuplicateService duplicateService;
 
     @Transactional
     public CandidateResponse create(CreateCandidateRequest request) {
@@ -36,7 +39,9 @@ public class CandidateService {
         auditMetadataProvider.applyTo(candidate);
 
         try {
-            return toResponse(candidateRepository.saveAndFlush(candidate));
+            Candidate saved = candidateRepository.saveAndFlush(candidate);
+            duplicateService.detectFor(saved);
+            return toResponse(saved);
         } catch (DataIntegrityViolationException exception) {
             throw new DuplicateCandidateException(documentType, documentNumber);
         }
@@ -49,13 +54,15 @@ public class CandidateService {
     }
 
     public Page<CandidateResponse> findAll(Pageable pageable) {
-        return candidateRepository.findAll(pageable).map(this::toResponse);
+        return candidateRepository.findAllByActiveTrue(pageable).map(this::toResponse);
     }
 
     public Page<CandidateResponse> search(String query, String documentType, Pageable pageable) {
+        String normalizedQuery = trimToNull(query);
+        String normalizedDocumentType = trimToNull(documentType);
         return candidateRepository.search(
-                trimToNull(query),
-                documentType == null ? null : normalizeDocumentType(documentType),
+                normalizedQuery == null ? "" : normalizedQuery,
+                normalizedDocumentType == null ? "" : normalizeDocumentType(normalizedDocumentType),
                 pageable
         ).map(this::toResponse);
     }
@@ -79,7 +86,9 @@ public class CandidateService {
         applyFields(candidate, request, documentType, documentNumber);
 
         try {
-            return toResponse(candidateRepository.saveAndFlush(candidate));
+            Candidate saved = candidateRepository.saveAndFlush(candidate);
+            duplicateService.detectFor(saved);
+            return toResponse(saved);
         } catch (DataIntegrityViolationException exception) {
             throw new DuplicateCandidateException(documentType, documentNumber);
         }
@@ -91,6 +100,7 @@ public class CandidateService {
                 .orElseThrow(() -> new CandidateNotFoundException(id));
 
         try {
+            duplicateCaseRepository.deleteAllByCandidateId(id);
             candidateRepository.delete(candidate);
             candidateRepository.flush();
         } catch (DataIntegrityViolationException exception) {
@@ -122,6 +132,10 @@ public class CandidateService {
         candidate.setHomeTelephone(trimToNull(request.homeTelephone()));
         candidate.setCellphone(trimToNull(request.cellphone()));
         candidate.setEmail(normalizeEmail(request.email()));
+        if (request.availability() != null) {
+            candidate.setAvailability(request.availability());
+        }
+        candidate.setAvailableFrom(request.availableFrom());
     }
 
     private CandidateResponse toResponse(Candidate candidate) {
@@ -145,7 +159,11 @@ public class CandidateService {
                 candidate.getHomeTelephone(),
                 candidate.getCellphone(),
                 candidate.getEmail(),
-                candidate.getTxDate()
+                candidate.getAvailability(),
+                candidate.getAvailableFrom(),
+                candidate.getTxDate(),
+                candidate.isActive(),
+                candidate.getMergedInto() == null ? null : candidate.getMergedInto().getId()
         );
     }
 

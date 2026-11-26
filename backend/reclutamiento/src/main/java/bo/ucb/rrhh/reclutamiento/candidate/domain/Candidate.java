@@ -80,5 +80,20 @@ public class Candidate extends AuditableEntity {
 
     @Column(length = 254)
     private String email;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private CandidateAvailability availability = CandidateAvailability.NOT_SPECIFIED;
+
+    @Column(name = "available_from")
+    private LocalDate availableFrom;
+
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "merged_into_candidate_id",
+            foreignKey = @ForeignKey(name = "fk_candidate_merged_into"))
+    private Candidate mergedInto;
 }
 

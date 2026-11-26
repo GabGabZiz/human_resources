@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface CourseTaughtRepository extends JpaRepository<CourseTaught, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = "resume")
     List<CourseTaught> findByResumeIdOrderByTitleAsc(Long resumeId);
 

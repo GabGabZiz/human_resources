@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface AffiliationRepository extends JpaRepository<Affiliation, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = "resume")
     List<Affiliation> findByResumeIdOrderByDateDesc(Long resumeId);
 

@@ -1,5 +1,7 @@
 package bo.ucb.rrhh.reclutamiento.candidate.api.dto;
 
+import bo.ucb.rrhh.reclutamiento.candidate.domain.CandidateAvailability;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -26,6 +28,8 @@ public record CreateCandidateRequest(
         @Size(max = 100) String pensionFund,
         @Size(max = 30) String homeTelephone,
         @Size(max = 30) String cellphone,
-        @Email @Size(max = 254) String email
+        @Email @Size(max = 254) String email,
+        CandidateAvailability availability,
+        LocalDate availableFrom
 ) {
 }

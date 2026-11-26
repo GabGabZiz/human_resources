@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,24 +29,28 @@ class RecognitionSectionControllerIntegrationTests {
 
     @Test
     void managesCatalogsAndRejectsDuplicates() throws Exception {
-        String publicationTypeId = createCatalog("publication-types", "Artículo científico");
-        createCatalog("audit-types", "Consultoría");
-        createCatalog("distinction-classes", "Académica");
-        createCatalog("distinction-types", "Premio");
+        String marker = marker();
+        String publicationTitle = "Artículo científico " + marker;
+        String updatedTitle = "Artículo indexado " + marker;
+        String publicationTypeId = createCatalog("publication-types", publicationTitle);
+        createCatalog("audit-types", "Consultoría " + marker);
+        createCatalog("distinction-classes", "Académica " + marker);
+        createCatalog("distinction-types", "Premio " + marker);
 
         mockMvc.perform(get("/api/catalogs/publication-types"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("Artículo científico"));
+                .andExpect(jsonPath("$[?(@.id == " + publicationTypeId + ")].title")
+                        .value(hasItem(publicationTitle)));
 
         mockMvc.perform(put("/api/catalogs/publication-types/{id}", publicationTypeId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(catalogJson("Artículo indexado")))
+                        .content(catalogJson(updatedTitle)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Artículo indexado"));
+                .andExpect(jsonPath("$.title").value(updatedTitle));
 
         mockMvc.perform(post("/api/catalogs/publication-types")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(catalogJson("artículo INDEXADO")))
+                        .content(catalogJson(updatedTitle.toUpperCase())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Entrada de catálogo duplicada"));
 
@@ -84,12 +89,13 @@ class RecognitionSectionControllerIntegrationTests {
     @Test
     void managesAuditActivities() throws Exception {
         String resumeId = createResume();
-        String typeId = createCatalog("audit-types", "Consultoría");
+        String auditType = "Consultoría " + marker();
+        String typeId = createCatalog("audit-types", auditType);
         MvcResult created = mockMvc.perform(post("/api/resumes/{resumeId}/audit-activities", resumeId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(auditActivityJson(typeId, "Diagnóstico institucional")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.auditType").value("Consultoría"))
+                .andExpect(jsonPath("$.auditType").value(auditType))
                 .andReturn();
         String id = resourceIdFrom(created);
 
@@ -181,6 +187,10 @@ class RecognitionSectionControllerIntegrationTests {
                 .andExpect(status().isCreated())
                 .andReturn();
         return resourceIdFrom(result);
+    }
+
+    private String marker() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 8);
     }
 
     private String createResume() throws Exception {

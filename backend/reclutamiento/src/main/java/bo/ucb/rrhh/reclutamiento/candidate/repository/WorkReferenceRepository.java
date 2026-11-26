@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface WorkReferenceRepository extends JpaRepository<WorkReference, Long> {
 
+    boolean existsByResumeId(Long resumeId);
+
     @EntityGraph(attributePaths = "resume")
     List<WorkReference> findByResumeIdOrderByFullNameAsc(Long resumeId);
 

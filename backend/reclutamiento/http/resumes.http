@@ -1,5 +1,60 @@
 @baseUrl = http://localhost:8080
 @contentType = application/json
+@candidateIdForUcbImport = 1
+@ucbPdfPath = D:/Estudios/Universidad/Docs/10mo Semestre/Taller de Grado/Plantillas/Hoja de Vida - Yanez ML.pdf
+
+### Crear candidato e importar su primera hoja de vida desde el formulario UCB - esperado: 201 Created
+# El PDF debe contener nombre, primer apellido, documento y fecha de nacimiento.
+# Si el documento ya existe, responde 409 Conflict para evitar duplicados.
+# @name createCandidateFromUcbResume
+POST {{baseUrl}}/api/resumes/import
+Accept: application/json
+Content-Type: multipart/form-data; boundary=NewCandidateResumeBoundary
+
+--NewCandidateResumeBoundary
+Content-Disposition: form-data; name="date"
+
+2026-11-04
+--NewCandidateResumeBoundary
+Content-Disposition: form-data; name="place"
+
+La Paz
+--NewCandidateResumeBoundary
+Content-Disposition: form-data; name="comment"
+
+Candidato creado automáticamente desde su formulario UCB
+--NewCandidateResumeBoundary
+Content-Disposition: form-data; name="file"; filename="Hoja de Vida - Yanez ML.pdf"
+Content-Type: application/pdf
+
+< {{ucbPdfPath}}
+--NewCandidateResumeBoundary--
+
+### Importar formulario institucional UCB y extraer sus secciones - esperado: 201 Created
+# El documento del PDF debe coincidir con el candidato indicado.
+# @name importUcbResume
+POST {{baseUrl}}/api/candidates/{{candidateIdForUcbImport}}/resumes/import
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UcbResumeBoundary
+
+--UcbResumeBoundary
+Content-Disposition: form-data; name="date"
+
+2026-11-04
+--UcbResumeBoundary
+Content-Disposition: form-data; name="place"
+
+La Paz
+--UcbResumeBoundary
+Content-Disposition: form-data; name="comment"
+
+Importación automática del formulario UCB
+--UcbResumeBoundary
+Content-Disposition: form-data; name="file"; filename="Hoja de Vida - Yanez ML.pdf"
+Content-Type: application/pdf
+
+< {{ucbPdfPath}}
+--UcbResumeBoundary--
 
 ### Crear candidato para las pruebas de currículums - esperado: 201 Created
 # @name createCandidateForResume

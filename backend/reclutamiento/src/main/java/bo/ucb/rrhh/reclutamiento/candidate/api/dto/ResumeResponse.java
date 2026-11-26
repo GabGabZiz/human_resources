@@ -11,6 +11,14 @@ public record ResumeResponse(
         LocalDate date,
         String place,
         String comment,
+        String fileName,
+        String contentType,
+        Long fileSize,
+        String contentHash,
+        boolean hasFile,
+        String extractionStatus,
+        Integer extractedRecords,
+        String extractionWarnings,
         OffsetDateTime createdAt
 ) {
 }
