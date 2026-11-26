@@ -228,8 +228,7 @@ class RecruitmentMetadataControllerIntegrationTests {
                         .content("""
                                 {
                                   "resumeId": %s,
-                                  "receptionDate": "%s",
-                                  "source": "Portal web"
+                                  "receptionDate": "%s"
                                 }
                                 """.formatted(resourceIdFrom(resume), LocalDate.now())))
                 .andExpect(status().isCreated())

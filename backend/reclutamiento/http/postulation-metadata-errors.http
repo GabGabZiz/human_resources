@@ -80,8 +80,7 @@ Accept: application/json
 
 {
   "resumeId": {{createResumeForMetadataErrors.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal web"
+  "receptionDate": "2025-01-15"
 }
 
 ### Crear documento auxiliar - esperado: 201 Created

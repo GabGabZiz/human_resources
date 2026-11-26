@@ -78,8 +78,7 @@ Content-Type: {{contentType}}
 
 {
   "resumeId": {{createResumeForTrioErrors.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal web"
+  "receptionDate": "2025-01-15"
 }
 
 ### Incorporar postulación no preseleccionada - esperado: 409 Conflict

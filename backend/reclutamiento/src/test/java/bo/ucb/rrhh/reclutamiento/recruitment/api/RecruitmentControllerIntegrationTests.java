@@ -1,5 +1,9 @@
 package bo.ucb.rrhh.reclutamiento.recruitment.api;
 
+import bo.ucb.rrhh.reclutamiento.recruitment.domain.AcademicDepartment;
+import bo.ucb.rrhh.reclutamiento.recruitment.domain.AcademicSubject;
+import bo.ucb.rrhh.reclutamiento.recruitment.repository.AcademicDepartmentRepository;
+import bo.ucb.rrhh.reclutamiento.recruitment.repository.AcademicSubjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,6 +14,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -27,6 +32,12 @@ class RecruitmentControllerIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private AcademicDepartmentRepository departmentRepository;
+
+    @Autowired
+    private AcademicSubjectRepository subjectRepository;
 
     @Test
     void managesCallsAndTheirStateCycle() throws Exception {
@@ -58,6 +69,151 @@ class RecruitmentControllerIntegrationTests {
     }
 
     @Test
+    void storesStructuredEligibilityParametersForCalls() throws Exception {
+        LocalDate publicationDate = LocalDate.now();
+        String callCode = "30H-" + UUID.randomUUID().toString().substring(0, 8);
+        String body = """
+                {
+                  "title": "Convocatoria docente Fundamentos de Marketing",
+                  "description": "Recepción de postulaciones docentes",
+                  "requirements": "Parámetros tomados de la planilla institucional",
+                  "unit": "Ingeniería Comercial",
+                  "publicationDate": "%s",
+                  "deadline": "%s",
+                  "state": "draft",
+                  "callCode": "%s",
+                  "subjectCode": "ICO-111",
+                  "subjectName": "Fundamentos de Marketing",
+                  "minimumProfessionalExperienceMonths": 36,
+                  "minimumTeachingExperienceMonths": 24,
+                  "higherEducationDiplomaRequired": true,
+                  "cvFormatVersion": "V.24",
+                  "subjectPlanFormatVersion": "V.24",
+                  "academicRequirements": [
+                    {"type":"undergraduate","description":"Ingeniería Comercial","required":true,"sortOrder":0},
+                    {"type":"undergraduate","description":"Marketing","required":true,"sortOrder":1},
+                    {"type":"postgraduate","description":"Maestría en Marketing","required":false,"sortOrder":2}
+                  ],
+                  "documentRequirements": [
+                    {"code":"ucb_resume","label":"Hoja de vida formato UCB","required":true,"formatVersion":"V.24","sortOrder":0},
+                    {"code":"identity_copy","label":"Fotocopia del carnet de identidad","required":true,"sortOrder":1}
+                  ]
+                }
+                """.formatted(publicationDate, publicationDate.plusDays(30), callCode);
+
+        MvcResult created = mockMvc.perform(post("/api/calls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.callCode").value(callCode))
+                .andExpect(jsonPath("$.subjectCode").value("ICO-111"))
+                .andExpect(jsonPath("$.minimumProfessionalExperienceMonths").value(36))
+                .andExpect(jsonPath("$.academicRequirements.length()").value(3))
+                .andExpect(jsonPath("$.documentRequirements.length()").value(2))
+                .andReturn();
+
+        mockMvc.perform(put("/api/calls/{id}", resourceIdFrom(created))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("\"state\": \"draft\"", "\"state\": \"open\"")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("open"))
+                .andExpect(jsonPath("$.academicRequirements[0].description")
+                        .value("Ingeniería Comercial"));
+    }
+
+    @Test
+    void listsDepartmentSubjectsAndLinksThemToTheCall() throws Exception {
+        AcademicDepartment department = departmentRepository.findByActiveTrueOrderByNameAsc().stream()
+                .filter(item -> item.getCode().equals("ICO"))
+                .findFirst()
+                .orElseThrow();
+        AcademicSubject subject = subjectRepository
+                .findByDepartmentIdAndActiveTrueOrderByNameAsc(department.getId()).stream()
+                .filter(item -> item.getCode().equals("ICO-111"))
+                .findFirst()
+                .orElseThrow();
+
+        mockMvc.perform(get("/api/call-catalogs/departments"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.code == 'ICO')]").exists());
+
+        mockMvc.perform(get("/api/call-catalogs/subjects")
+                        .param("departmentId", department.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.code == 'ICO-111')]").exists());
+
+        LocalDate publicationDate = LocalDate.now();
+        String body = """
+                {
+                  "title": "Convocatoria docente de Marketing",
+                  "description": "Convocatoria vinculada al catálogo académico",
+                  "requirements": "Título profesional y experiencia",
+                  "unit": "valor reemplazado por el catálogo",
+                  "publicationDate": "%s",
+                  "deadline": "%s",
+                  "state": "draft",
+                  "callCode": "CAT-%s",
+                  "subjectName": "valor reemplazado por el catálogo",
+                  "departmentId": %d,
+                  "subjectId": %d
+                }
+                """.formatted(
+                publicationDate,
+                publicationDate.plusDays(30),
+                UUID.randomUUID().toString().substring(0, 8),
+                department.getId(),
+                subject.getId()
+        );
+
+        mockMvc.perform(post("/api/calls")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.departmentId").value(department.getId()))
+                .andExpect(jsonPath("$.subjectId").value(subject.getId()))
+                .andExpect(jsonPath("$.unit").value("Ingeniería Comercial"))
+                .andExpect(jsonPath("$.subjectCode").value("ICO-111"))
+                .andExpect(jsonPath("$.subjectName").value("Fundamentos de Marketing"));
+    }
+
+    @Test
+    void managesAcademicSubjectsAndRejectsDuplicates() throws Exception {
+        AcademicDepartment department = departmentRepository.findByActiveTrueOrderByNameAsc().stream()
+                .filter(item -> item.getCode().equals("SIS"))
+                .findFirst()
+                .orElseThrow();
+        String suffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        String code = "TST-" + suffix;
+        String createBody = """
+                {"departmentId":%d,"code":"%s","name":"Asignatura de prueba %s"}
+                """.formatted(department.getId(), code, suffix);
+
+        MvcResult created = mockMvc.perform(post("/api/call-catalogs/subjects")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value(code))
+                .andReturn();
+        String subjectId = resourceIdFrom(created);
+
+        mockMvc.perform(post("/api/call-catalogs/subjects")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createBody))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(put("/api/call-catalogs/subjects/{id}", subjectId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"departmentId":%d,"code":"%s","name":"Asignatura actualizada %s"}
+                                """.formatted(department.getId(), code, suffix)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Asignatura actualizada " + suffix));
+
+        mockMvc.perform(delete("/api/call-catalogs/subjects/{id}", subjectId))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void createsListsUpdatesAndDeletesPostulation() throws Exception {
         String resumeId = createResume();
         String callId = createCall("open");
@@ -74,7 +230,6 @@ class RecruitmentControllerIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "source": "Portal institucional",
                                   "rulesScore": 87.50,
                                   "observations": "Documentación revisada"
                                 }
@@ -109,6 +264,24 @@ class RecruitmentControllerIntegrationTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(
                         "La convocatoria " + draftCallId + " debe estar abierta para recibir postulaciones"
+                ));
+    }
+
+    @Test
+    void rejectsSameCandidateWithAnotherResumeVersionInSameCall() throws Exception {
+        String candidateId = createCandidate();
+        String firstResumeId = createResume(candidateId);
+        String secondResumeId = createResume(candidateId);
+        String callId = createCall("open");
+        createPostulation(callId, firstResumeId);
+
+        mockMvc.perform(post("/api/calls/{callId}/postulations", callId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(postulationJson(secondResumeId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "El candidato " + candidateId
+                                + " ya tiene una postulación en la convocatoria " + callId
                 ));
     }
 
@@ -158,7 +331,29 @@ class RecruitmentControllerIntegrationTests {
         mockMvc.perform(post("/api/postulations/{id}/transitions", postulationId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"state": "approved", "motive": "Salto inválido"}
+                                {"state": "approved", "motive": "Intento de salto directo"}
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/postulations/{id}/transitions", postulationId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"state": "rejected"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        for (String state : List.of("in_review", "preselected", "in_trio", "approved")) {
+            mockMvc.perform(post("/api/postulations/{id}/transitions", postulationId)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"state\":\"" + state + "\"}"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.stateTo").value(state));
+        }
+
+        mockMvc.perform(post("/api/postulations/{id}/transitions", postulationId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"state": "approved", "motive": "El estado actual no es un cambio"}
                                 """))
                 .andExpect(status().isConflict());
 
@@ -206,7 +401,11 @@ class RecruitmentControllerIntegrationTests {
     }
 
     private String createResume() throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/candidates/{candidateId}/resumes", createCandidate())
+        return createResume(createCandidate());
+    }
+
+    private String createResume(String candidateId) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/candidates/{candidateId}/resumes", candidateId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -272,7 +471,6 @@ class RecruitmentControllerIntegrationTests {
                 {
                   "resumeId": %s,
                   "receptionDate": "%s",
-                  "source": "Portal web",
                   "observations": "Postulación de prueba"
                 }
                 """.formatted(resumeId, LocalDate.now());

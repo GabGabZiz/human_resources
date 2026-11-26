@@ -30,5 +30,11 @@ public class TrioItem {
 
     @Column(columnDefinition = "text") private String comment;
     @Column(nullable = false, precision = 7, scale = 2) private BigDecimal score;
+    @Column(name = "profile_completion_percentage", precision = 5, scale = 2)
+    private BigDecimal profileCompletionPercentage;
+    @Column(name = "requirement_compliance_percentage", precision = 5, scale = 2)
+    private BigDecimal requirementCompliancePercentage;
+    @Column(name = "mandatory_requirements_met")
+    private Boolean mandatoryRequirementsMet;
 }
 

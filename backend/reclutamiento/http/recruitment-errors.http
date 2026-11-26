@@ -80,8 +80,7 @@ Accept: application/json
 
 {
   "resumeId": {{createResumeForRecruitmentErrors.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal web"
+  "receptionDate": "2025-01-15"
 }
 
 ### Abrir convocatoria auxiliar - esperado: 200 OK
@@ -107,8 +106,7 @@ Accept: application/json
 
 {
   "resumeId": {{createResumeForRecruitmentErrors.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal web"
+  "receptionDate": "2025-01-15"
 }
 
 ### Repetir la misma postulación - esperado: 409 Conflict
@@ -118,8 +116,7 @@ Accept: application/json
 
 {
   "resumeId": {{createResumeForRecruitmentErrors.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal web"
+  "receptionDate": "2025-01-15"
 }
 
 ### Saltar de received a approved - esperado: 409 Conflict

@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,10 +28,41 @@ public interface CallForApplicationRepository extends JpaRepository<CallForAppli
 
     long countByState(CallState state);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update CallForApplication call
+            set call.state = :closedState
+            where call.state = :openState
+              and call.deadline < :today
+            """)
+    int closeExpiredCalls(
+            @Param("today") LocalDate today,
+            @Param("openState") CallState openState,
+            @Param("closedState") CallState closedState
+    );
+
+    boolean existsByAcademicSubjectId(Long subjectId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update CallForApplication call
+            set call.subjectCode = :code,
+                call.subjectName = :name
+            where call.academicSubject.id = :subjectId
+            """)
+    int synchronizeSubjectSnapshot(
+            @Param("subjectId") Long subjectId,
+            @Param("code") String code,
+            @Param("name") String name
+    );
+
     @Query("""
             select call from CallForApplication call
             where (:query is null or
                    lower(call.title) like lower(concat('%', :query, '%')) or
+                   lower(call.callCode) like lower(concat('%', :query, '%')) or
+                   lower(coalesce(call.subjectCode, '')) like lower(concat('%', :query, '%')) or
+                   lower(call.subjectName) like lower(concat('%', :query, '%')) or
                    lower(call.description) like lower(concat('%', :query, '%')) or
                    lower(call.unit) like lower(concat('%', :query, '%')))
               and (:state is null or call.state = :state)

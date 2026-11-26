@@ -49,8 +49,7 @@ Content-Type: {{contentType}}
 
 {
   "resumeId": {{createResumeForSearch.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal institucional"
+  "receptionDate": "2025-01-15"
 }
 
 ### Asignar puntaje - esperado: 200 OK
@@ -58,7 +57,6 @@ PUT {{baseUrl}}/api/postulations/{{createPostulationForSearch.response.body.$.id
 Content-Type: {{contentType}}
 
 {
-  "source": "Portal institucional",
   "rulesScore": 87.50,
   "observations": "Evaluación para reportes"
 }

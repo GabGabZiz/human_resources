@@ -52,8 +52,7 @@ Accept: application/json
 
 {
   "resumeId": {{createResumeForTrio.response.body.$.id}},
-  "receptionDate": "2025-01-15",
-  "source": "Portal institucional"
+  "receptionDate": "2025-01-15"
 }
 
 ### Pasar a revisión - esperado: 201 Created

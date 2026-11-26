@@ -14,6 +14,9 @@ import java.util.Optional;
 public interface TrioRepository extends JpaRepository<Trio, Long> {
 
     @EntityGraph(attributePaths = "callForApplication")
+    List<Trio> findAllByOrderByGenerationDateDescIdDesc();
+
+    @EntityGraph(attributePaths = "callForApplication")
     List<Trio> findByCallForApplicationIdOrderByGenerationDateDescIdDesc(Long callId);
 
     @EntityGraph(attributePaths = "callForApplication")

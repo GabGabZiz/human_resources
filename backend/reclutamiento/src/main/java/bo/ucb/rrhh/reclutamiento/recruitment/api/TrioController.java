@@ -2,13 +2,23 @@ package bo.ucb.rrhh.reclutamiento.recruitment.api;
 
 import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioItemRequest;
 import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioItemResponse;
+import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioCandidatePreviewResponse;
+import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioPreviewRequest;
+import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioObservationRequest;
+import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioObservationResponse;
 import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioRequest;
 import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioResponse;
+import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.TrioSummaryResponse;
 import bo.ucb.rrhh.reclutamiento.recruitment.api.dto.UpdateTrioItemRequest;
 import bo.ucb.rrhh.reclutamiento.recruitment.application.TrioService;
+import bo.ucb.rrhh.reclutamiento.recruitment.application.TrioPdfGenerator;
+import bo.ucb.rrhh.reclutamiento.recruitment.application.TrioSummaryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,6 +37,8 @@ import java.util.List;
 public class TrioController {
 
     private final TrioService trioService;
+    private final TrioPdfGenerator trioPdfGenerator;
+    private final TrioSummaryService trioSummaryService;
 
     @PostMapping("/calls/{callId}/trios")
     public ResponseEntity<TrioResponse> create(
@@ -42,9 +54,52 @@ public class TrioController {
         return trioService.findAllByCall(callId);
     }
 
+    @GetMapping("/trios")
+    public List<TrioResponse> findAll() {
+        return trioService.findAll();
+    }
+
+    @PostMapping("/calls/{callId}/trios/preview")
+    public List<TrioCandidatePreviewResponse> preview(
+            @PathVariable Long callId,
+            @Valid @RequestBody TrioPreviewRequest request
+    ) {
+        return trioService.preview(callId, request);
+    }
+
+    @PostMapping("/trios/{trioId}/observations")
+    public ResponseEntity<TrioObservationResponse> addObservation(
+            @PathVariable Long trioId,
+            @Valid @RequestBody TrioObservationRequest request
+    ) {
+        TrioObservationResponse observation = trioService.addObservation(trioId, request);
+        return ResponseEntity.created(
+                URI.create("/api/trios/" + trioId + "/observations/" + observation.id())
+        ).body(observation);
+    }
+
     @GetMapping("/trios/{id}")
     public TrioResponse findById(@PathVariable Long id) {
         return trioService.findById(id);
+    }
+
+    @GetMapping("/trios/{id}/summary")
+    public TrioSummaryResponse summary(@PathVariable Long id) {
+        return trioSummaryService.summarize(id);
+    }
+
+    @GetMapping(value = "/trios/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> exportPdf(@PathVariable Long id) {
+        TrioResponse trio = trioService.findById(id);
+        byte[] document = trioPdfGenerator.generate(trio, trioSummaryService.summarize(trio));
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename("terna-" + id + ".pdf")
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(document.length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(document);
     }
 
     @PutMapping("/trios/{id}")

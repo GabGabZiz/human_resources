@@ -24,11 +24,26 @@ public interface TrioItemRepository extends JpaRepository<TrioItem, Long> {
     })
     Optional<TrioItem> findDetailedById(Long id);
 
+    @EntityGraph(attributePaths = {
+            "trio", "trio.callForApplication", "postulation",
+            "postulation.resume", "postulation.resume.candidate"
+    })
+    List<TrioItem> findByPostulationId(Long postulationId);
+
+    @EntityGraph(attributePaths = {
+            "trio", "trio.callForApplication", "postulation",
+            "postulation.resume", "postulation.resume.candidate"
+    })
+    List<TrioItem> findByTrioCallForApplicationId(Long callId);
+
     boolean existsByTrioIdAndPostulationId(Long trioId, Long postulationId);
 
     long countByTrioId(Long trioId);
 
     long countByPostulationId(Long postulationId);
+
+    boolean existsByPostulationIdAndTrioStatus(Long postulationId,
+                                               bo.ucb.rrhh.reclutamiento.recruitment.domain.TrioStatus status);
 
     @Query("select item.postulation.id from TrioItem item where item.trio.id = :trioId")
     List<Long> findPostulationIdsByTrioId(@Param("trioId") Long trioId);

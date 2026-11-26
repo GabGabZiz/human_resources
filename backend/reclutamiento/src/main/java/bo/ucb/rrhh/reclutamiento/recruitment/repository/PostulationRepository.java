@@ -16,12 +16,34 @@ import java.math.BigDecimal;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface PostulationRepository extends JpaRepository<Postulation, Long> {
 
-    boolean existsByResumeIdAndCallForApplicationId(Long resumeId, Long callId);
+    @EntityGraph(attributePaths = {"resume", "resume.candidate", "callForApplication"})
+    List<Postulation> findByStateInOrderByCallForApplicationIdAscRegisterDateAsc(
+            Collection<PostulationState> states
+    );
+
+    boolean existsByResumeCandidateIdAndCallForApplicationId(Long candidateId, Long callId);
 
     boolean existsByCallForApplicationId(Long callId);
+
+    @Query("""
+            select count(postulation)
+            from Postulation postulation
+            where postulation.resume.candidate.id = :secondaryCandidateId
+              and exists (
+                  select other.id
+                  from Postulation other
+                  where other.resume.candidate.id = :primaryCandidateId
+                    and other.callForApplication.id = postulation.callForApplication.id
+              )
+            """)
+    long countOverlappingCalls(
+            @Param("primaryCandidateId") Long primaryCandidateId,
+            @Param("secondaryCandidateId") Long secondaryCandidateId
+    );
 
     @EntityGraph(attributePaths = {"resume", "resume.candidate", "callForApplication"})
     List<Postulation> findByCallForApplicationIdOrderByRegisterDateDesc(Long callId);
@@ -55,12 +77,12 @@ public interface PostulationRepository extends JpaRepository<Postulation, Long> 
             select postulation from Postulation postulation
             where (:callId is null or postulation.callForApplication.id = :callId)
               and (:state is null or postulation.state = :state)
-              and (:query is null or
+              and (:query = '' or
                    lower(concat(postulation.resume.candidate.names, ' ',
                        postulation.resume.candidate.firstLastName, ' ',
-                       coalesce(postulation.resume.candidate.secondLastName, ''))) like lower(concat('%', :query, '%')) or
-                   lower(postulation.resume.candidate.documentNumber) like lower(concat('%', :query, '%')) or
-                   lower(postulation.callForApplication.title) like lower(concat('%', :query, '%')))
+                       coalesce(postulation.resume.candidate.secondLastName, ''))) like concat('%', lower(:query), '%') or
+                   lower(postulation.resume.candidate.documentNumber) like concat('%', lower(:query), '%') or
+                   lower(postulation.callForApplication.title) like concat('%', lower(:query), '%'))
               and (:minimumScore is null or postulation.rulesScore >= :minimumScore)
               and (:maximumScore is null or postulation.rulesScore <= :maximumScore)
             """)

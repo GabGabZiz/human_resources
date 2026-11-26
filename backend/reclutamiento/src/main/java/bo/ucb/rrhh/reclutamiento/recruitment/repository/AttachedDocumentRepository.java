@@ -21,5 +21,7 @@ public interface AttachedDocumentRepository extends JpaRepository<AttachedDocume
 
     boolean existsByDocumentTypeId(Long documentTypeId);
 
+    boolean existsByPostulationId(Long postulationId);
+
     long countByPostulationCallForApplicationId(Long callId);
 }

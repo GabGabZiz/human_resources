@@ -74,7 +74,6 @@ Accept: application/json
 {
   "resumeId": {{createResumeForRecruitment.response.body.$.id}},
   "receptionDate": "2025-01-15",
-  "source": "Portal institucional",
   "observations": "Documentos recibidos"
 }
 
@@ -88,7 +87,6 @@ Content-Type: {{contentType}}
 Accept: application/json
 
 {
-  "source": "Portal institucional",
   "rulesScore": 86.50,
   "observations": "Documentación completa"
 }

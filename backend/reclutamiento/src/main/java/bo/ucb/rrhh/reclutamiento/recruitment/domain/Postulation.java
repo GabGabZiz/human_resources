@@ -40,7 +40,6 @@ public class Postulation {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30) private PostulationState state;
-    @Column(nullable = false, length = 100) private String source;
     @Column(name = "rules_score", precision = 7, scale = 2) private BigDecimal rulesScore;
     @Column(columnDefinition = "text") private String observations;
 }

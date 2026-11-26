@@ -15,7 +15,6 @@ public record PostulationResponse(
         LocalDate receptionDate,
         OffsetDateTime registerDate,
         String state,
-        String source,
         BigDecimal rulesScore,
         String observations
 ) {

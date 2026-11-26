@@ -25,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.util.EnumSet;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -55,8 +56,9 @@ public class PostulationService {
 
         Resume resume = resumeRepository.findDetailsById(request.resumeId())
                 .orElseThrow(() -> new ResumeNotFoundException(request.resumeId()));
-        if (postulationRepository.existsByResumeIdAndCallForApplicationId(request.resumeId(), callId)) {
-            throw duplicate(request.resumeId(), callId);
+        Long candidateId = resume.getCandidate().getId();
+        if (postulationRepository.existsByResumeCandidateIdAndCallForApplicationId(candidateId, callId)) {
+            throw duplicate(candidateId, callId);
         }
 
         Postulation postulation = new Postulation();
@@ -64,13 +66,12 @@ public class PostulationService {
         postulation.setCallForApplication(call);
         postulation.setReceptionDate(request.receptionDate());
         postulation.setState(PostulationState.RECEIVED);
-        postulation.setSource(request.source().trim());
         postulation.setObservations(trimToNull(request.observations()));
 
         try {
             postulationRepository.saveAndFlush(postulation);
         } catch (DataIntegrityViolationException exception) {
-            throw duplicate(request.resumeId(), callId);
+            throw duplicate(candidateId, callId);
         }
 
         StateTransition initialTransition = new StateTransition();
@@ -116,8 +117,14 @@ public class PostulationService {
             );
         }
         PostulationState parsedState = state == null || state.isBlank() ? null : parseState(state);
+        String normalizedQuery = trimToNull(query);
         return postulationRepository.search(
-                callId, parsedState, trimToNull(query), minimumScore, maximumScore, pageable
+                callId,
+                parsedState,
+                normalizedQuery == null ? "" : normalizedQuery,
+                minimumScore,
+                maximumScore,
+                pageable
         ).map(this::toResponse);
     }
 
@@ -125,7 +132,6 @@ public class PostulationService {
     public PostulationResponse update(Long id, UpdatePostulationRequest request) {
         Postulation postulation = postulationRepository.findDetailedByIdForUpdate(id)
                 .orElseThrow(() -> postulationNotFound(id));
-        postulation.setSource(request.source().trim());
         postulation.setRulesScore(request.rulesScore());
         postulation.setObservations(trimToNull(request.observations()));
         return toResponse(postulationRepository.saveAndFlush(postulation));
@@ -155,6 +161,15 @@ public class PostulationService {
             throw new RecruitmentConflictException(
                     "No se puede cambiar la postulación de " + current.apiValue()
                             + " a " + target.apiValue()
+            );
+        }
+        if ((target == PostulationState.OBSERVED
+                || target == PostulationState.REJECTED
+                || target == PostulationState.CLOSED
+                || current == PostulationState.REJECTED)
+                && trimToNull(request.motive()) == null) {
+            throw new InvalidRecruitmentRequestException(
+                    "Debes registrar un motivo para observar, rechazar, cerrar o reabrir una postulación"
             );
         }
 
@@ -210,7 +225,6 @@ public class PostulationService {
                 postulation.getReceptionDate(),
                 postulation.getRegisterDate(),
                 postulation.getState().apiValue(),
-                postulation.getSource(),
                 postulation.getRulesScore(),
                 postulation.getObservations()
         );
@@ -251,29 +265,31 @@ public class PostulationService {
         return new RecruitmentNotFoundException("No existe la postulación con identificador " + id);
     }
 
-    private RecruitmentConflictException duplicate(Long resumeId, Long callId) {
+    private RecruitmentConflictException duplicate(Long candidateId, Long callId) {
         return new RecruitmentConflictException(
-                "El currículum " + resumeId + " ya está postulado a la convocatoria " + callId
+                "El candidato " + candidateId + " ya tiene una postulación en la convocatoria " + callId
         );
     }
 
     private static Map<PostulationState, Set<PostulationState>> transitions() {
         Map<PostulationState, Set<PostulationState>> transitions = new EnumMap<>(PostulationState.class);
-        transitions.put(PostulationState.RECEIVED,
-                Set.of(PostulationState.IN_REVIEW, PostulationState.REJECTED, PostulationState.CLOSED));
-        transitions.put(PostulationState.IN_REVIEW,
-                Set.of(PostulationState.OBSERVED, PostulationState.PRESELECTED,
-                        PostulationState.REJECTED, PostulationState.CLOSED));
-        transitions.put(PostulationState.OBSERVED,
-                Set.of(PostulationState.IN_REVIEW, PostulationState.REJECTED, PostulationState.CLOSED));
-        transitions.put(PostulationState.PRESELECTED,
-                Set.of(PostulationState.IN_TRIO, PostulationState.APPROVED,
-                        PostulationState.REJECTED, PostulationState.CLOSED));
-        transitions.put(PostulationState.IN_TRIO,
-                Set.of(PostulationState.APPROVED, PostulationState.REJECTED, PostulationState.CLOSED));
-        transitions.put(PostulationState.APPROVED, Set.of(PostulationState.CLOSED));
-        transitions.put(PostulationState.REJECTED, Set.of(PostulationState.CLOSED));
-        transitions.put(PostulationState.CLOSED, Set.of());
+        transitions.put(PostulationState.RECEIVED, EnumSet.of(
+                PostulationState.IN_REVIEW, PostulationState.REJECTED, PostulationState.CLOSED));
+        transitions.put(PostulationState.IN_REVIEW, EnumSet.of(
+                PostulationState.OBSERVED, PostulationState.PRESELECTED,
+                PostulationState.REJECTED, PostulationState.CLOSED));
+        transitions.put(PostulationState.OBSERVED, EnumSet.of(
+                PostulationState.IN_REVIEW, PostulationState.REJECTED, PostulationState.CLOSED));
+        transitions.put(PostulationState.PRESELECTED, EnumSet.of(
+                PostulationState.IN_REVIEW, PostulationState.IN_TRIO,
+                PostulationState.REJECTED, PostulationState.CLOSED));
+        transitions.put(PostulationState.IN_TRIO, EnumSet.of(
+                PostulationState.PRESELECTED, PostulationState.APPROVED,
+                PostulationState.REJECTED, PostulationState.CLOSED));
+        transitions.put(PostulationState.APPROVED, EnumSet.of(PostulationState.CLOSED));
+        transitions.put(PostulationState.REJECTED, EnumSet.of(
+                PostulationState.IN_REVIEW, PostulationState.CLOSED));
+        transitions.put(PostulationState.CLOSED, EnumSet.noneOf(PostulationState.class));
         return Map.copyOf(transitions);
     }
 }
