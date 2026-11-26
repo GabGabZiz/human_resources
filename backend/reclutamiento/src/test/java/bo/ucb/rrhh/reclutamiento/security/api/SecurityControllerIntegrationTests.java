@@ -1,6 +1,10 @@
 package bo.ucb.rrhh.reclutamiento.security.api;
 
 import bo.ucb.rrhh.reclutamiento.security.repository.UserTypeRepository;
+import bo.ucb.rrhh.reclutamiento.security.repository.AppUserRepository;
+import bo.ucb.rrhh.reclutamiento.security.repository.AuthSessionRepository;
+import bo.ucb.rrhh.reclutamiento.security.repository.PasswordResetTokenRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,6 +40,23 @@ class SecurityControllerIntegrationTests {
 
     @Autowired
     private UserTypeRepository userTypeRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private AuthSessionRepository authSessionRepository;
+
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @BeforeEach
+    void isolateBootstrapScenario() {
+        authSessionRepository.deleteAll();
+        passwordResetTokenRepository.deleteAll();
+        appUserRepository.deleteAll();
+        appUserRepository.flush();
+    }
 
     @Test
     void bootstrapsAdminAndAuthenticatesWithBasic() throws Exception {
@@ -147,6 +168,52 @@ class SecurityControllerIntegrationTests {
                                 "short@example.test", "123", true)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.password").exists());
+    }
+
+    @Test
+    void identifiesTheIncorrectLoginField() throws Exception {
+        setupAdmin();
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "identifier":"usuario.inexistente",
+                                  "password":"Cualquier123!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.field").value("email"))
+                .andExpect(jsonPath("$.detail").value("No existe una cuenta registrada con ese correo o usuario"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "identifier":"admin.test",
+                                  "password":"Incorrecta123!"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.field").value("password"))
+                .andExpect(jsonPath("$.detail").value("La contraseña es incorrecta"));
+    }
+
+    @Test
+    void recruiterCannotAccessUsersOrAuditButCanUseOperationalModules() throws Exception {
+        setupAdmin();
+        Long recruiterTypeId = userTypeRepository.findByNameIgnoreCase("RECRUITER").orElseThrow().getId();
+        createUser(recruiterTypeId, "manager.test", "manager@example.test", "Manager123!", true);
+        String managerAuthorization = basic("manager.test", "Manager123!");
+
+        mockMvc.perform(get("/api/users").header(HttpHeaders.AUTHORIZATION, managerAuthorization))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/audit-events").header(HttpHeaders.AUTHORIZATION, managerAuthorization))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/candidates").header(HttpHeaders.AUTHORIZATION, managerAuthorization))
+                .andExpect(status().isOk());
     }
 
     @Test

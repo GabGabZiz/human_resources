@@ -12,6 +12,11 @@ import java.util.Optional;
 public class AuditMetadataProvider {
 
     public void applyTo(AuditableEntity entity) {
+        entity.setTxUser(currentUsername());
+        entity.setTxHost(currentHost());
+    }
+
+    public String currentUsername() {
         ServletRequestAttributes attributes = Optional
                 .ofNullable(RequestContextHolder.getRequestAttributes())
                 .filter(ServletRequestAttributes.class::isInstance)
@@ -19,18 +24,22 @@ public class AuditMetadataProvider {
                 .orElse(null);
 
         if (attributes == null) {
-            entity.setTxUser("system");
-            entity.setTxHost("unknown");
-            return;
+            return "system";
         }
 
         HttpServletRequest request = attributes.getRequest();
-        String username = Optional.ofNullable(request.getUserPrincipal())
+        return Optional.ofNullable(request.getUserPrincipal())
                 .map(Principal::getName)
                 .filter(name -> !name.isBlank())
                 .orElse("anonymous");
+    }
 
-        entity.setTxUser(username);
-        entity.setTxHost(request.getRemoteAddr());
+    public String currentHost() {
+        return Optional.ofNullable(RequestContextHolder.getRequestAttributes())
+                .filter(ServletRequestAttributes.class::isInstance)
+                .map(ServletRequestAttributes.class::cast)
+                .map(ServletRequestAttributes::getRequest)
+                .map(HttpServletRequest::getRemoteAddr)
+                .orElse("unknown");
     }
 }

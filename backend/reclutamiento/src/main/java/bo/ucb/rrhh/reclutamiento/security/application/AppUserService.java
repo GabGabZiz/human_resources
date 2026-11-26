@@ -81,6 +81,7 @@ public class AppUserService {
     public UserResponse update(Long id, UpdateUserRequest request) {
         AppUser user = findUser(id);
         UserType type = activeType(request.userTypeId());
+        preventRemovingLastAdministrator(user, type, request.status());
         String username = normalize(request.username());
         String email = normalize(request.email());
         validateUnique(username, email, id);
@@ -102,8 +103,21 @@ public class AppUserService {
         if (currentUsername != null && user.getUsername().equalsIgnoreCase(currentUsername)) {
             throw new SecurityConflictException("No puedes eliminar tu propia cuenta autenticada");
         }
+        preventRemovingLastAdministrator(user, null, false);
         userRepository.delete(user);
         userRepository.flush();
+    }
+
+    private void preventRemovingLastAdministrator(AppUser current, UserType requestedType, boolean requestedStatus) {
+        boolean isActiveAdmin = Boolean.TRUE.equals(current.getStatus())
+                && "ADMIN".equalsIgnoreCase(current.getUserType().getName());
+        boolean remainsActiveAdmin = requestedType != null
+                && "ADMIN".equalsIgnoreCase(requestedType.getName())
+                && requestedStatus;
+        if (isActiveAdmin && !remainsActiveAdmin
+                && userRepository.countByUserTypeNameIgnoreCaseAndStatusTrue("ADMIN") <= 1) {
+            throw new SecurityConflictException("Debe existir al menos un administrador activo");
+        }
     }
 
     private void applyFields(
@@ -156,7 +170,7 @@ public class AppUserService {
         }
     }
 
-    private UserResponse toResponse(AppUser user) {
+    public UserResponse toResponse(AppUser user) {
         return new UserResponse(
                 user.getId(), user.getUserType().getId(), user.getUserType().getName(),
                 user.getFirstName(), user.getLastName(), user.getUsername(), user.getEmail(),

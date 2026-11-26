@@ -12,6 +12,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByUsernameIgnoreCase(String username);
 
     @EntityGraph(attributePaths = "userType")
+    Optional<AppUser> findByEmailIgnoreCase(String email);
+
+    @EntityGraph(attributePaths = "userType")
     Optional<AppUser> findDetailedById(Long id);
 
     @EntityGraph(attributePaths = "userType")
@@ -22,4 +25,5 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
     boolean existsByUserTypeId(Long userTypeId);
+    long countByUserTypeNameIgnoreCaseAndStatusTrue(String userTypeName);
 }

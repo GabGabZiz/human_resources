@@ -5,11 +5,9 @@ import bo.ucb.rrhh.reclutamiento.security.api.dto.SetupAdminRequest;
 import bo.ucb.rrhh.reclutamiento.security.api.dto.UpdateUserRequest;
 import bo.ucb.rrhh.reclutamiento.security.api.dto.UserResponse;
 import bo.ucb.rrhh.reclutamiento.security.application.AppUserService;
-import bo.ucb.rrhh.reclutamiento.security.application.NotAuthenticatedException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -27,14 +25,6 @@ public class AppUserController {
     public ResponseEntity<UserResponse> setupAdmin(@Valid @RequestBody SetupAdminRequest request) {
         UserResponse user = userService.setupAdmin(request);
         return ResponseEntity.created(URI.create("/api/users/" + user.id())).body(user);
-    }
-
-    @GetMapping("/auth/me")
-    public UserResponse me(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new NotAuthenticatedException();
-        }
-        return userService.findByUsername(authentication.getName());
     }
 
     @PostMapping("/users")
