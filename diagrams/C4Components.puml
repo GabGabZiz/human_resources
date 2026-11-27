@@ -1,0 +1,108 @@
+@startuml C4_Component
+!pragma layout smetana
+
+title C4 - Nivel 3: Componentes de la API REST
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #455A64
+skinparam ArrowFontColor #263238
+skinparam ArrowFontSize 11
+skinparam noteBackgroundColor #EEF6FC
+skinparam noteBorderColor #6A94B8
+skinparam componentStyle rectangle
+skinparam component {
+  BorderColor #3D6F8F
+  BackgroundColor #DCECF8
+  FontColor #102A43
+  RoundCorner 10
+}
+skinparam package {
+  BorderColor #6A94B8
+  BackgroundColor #F7FBFF
+  FontColor #102A43
+  RoundCorner 12
+}
+skinparam database {
+  BorderColor #527DA3
+  BackgroundColor #C9DFF0
+  FontColor #102A43
+}
+skinparam folder {
+  BorderColor #6A94B8
+  BackgroundColor #EAF4FB
+  FontColor #102A43
+}
+
+component "Aplicación web\n[React / Next.js]" as WEB #A9D0F5
+component "Procesador de trabajos\n[Java / Spring Boot]" as WORKER #BEDCF2
+
+package "API REST [Java / Spring Boot]" as API {
+  package "Interfaces" {
+    component "Controladores REST\n\nAutenticación, candidatos, postulaciones,\nconvocatorias, búsqueda, indicadores,\nauditoría y administración." as REST #8FC1F0
+  }
+
+  package "Aplicación y dominio" {
+    component "Seguridad y sesiones\n\nAutentica, limita intentos, expira sesiones\ny aplica permisos RBAC." as SECURITY
+    component "Ingesta y metadatos\n\nRegistro manual, validación, normalización,\ndetección de duplicados e importación." as INGESTA
+    component "Proceso de reclutamiento\n\nConvocatorias, etapas, responsables,\ntimestamps, etiquetas y ternas." as PROCESO
+    component "Búsqueda y ranking\n\nFiltros paginados y reglas declarativas\ncon explicación del orden." as RANKING
+    component "DSS, indicadores y reportes\n\nEmbudo, tiempos, cumplimiento, comparación\ny exportación CSV / PDF." as DSS
+    component "Gestión documental\n\nAdjunta, lista, descarga y aplica\ncontroles de acceso a CV y anexos." as DOCUMENTOS
+    component "Auditoría y retención\n\nRegistra accesos, cambios, exportaciones\ny eliminaciones por política." as AUDITORIA
+  }
+
+  package "Infraestructura" {
+    component "Repositorios JPA\n\nPersistencia relacional y consultas\nindexadas por campos normalizados." as REPOS #D4E5F2
+    component "Adaptador documental\n\nPersistencia y recuperación de archivos." as DOC_ADAPTER #D4E5F2
+    component "Orquestador de trabajos\n\nDespacha OCR, importaciones, exportaciones,\nnotificaciones y tareas programadas." as JOBS #D4E5F2
+  }
+}
+
+database "PostgreSQL" as DB #C9DFF0
+folder "Repositorio\ndocumental" as STORAGE #EAF4FB
+
+WEB --> REST : JSON / HTTPS
+REST --> SECURITY : Verifica identidad\ny permisos
+REST --> INGESTA
+REST --> PROCESO
+REST --> RANKING
+REST --> DSS
+REST --> DOCUMENTOS
+
+INGESTA --> REPOS
+INGESTA --> JOBS : OCR e importación
+PROCESO --> REPOS
+RANKING --> REPOS
+DSS --> REPOS
+DSS --> JOBS : Exportaciones
+DOCUMENTOS --> DOC_ADAPTER
+
+INGESTA ..> AUDITORIA : Registra acciones
+PROCESO ..> AUDITORIA : Registra transiciones
+DSS ..> AUDITORIA : Registra exportaciones
+SECURITY ..> AUDITORIA : Registra accesos
+AUDITORIA --> REPOS
+
+REPOS --> DB : JPA / JDBC
+DOC_ADAPTER --> STORAGE
+JOBS --> WORKER
+
+note right of RANKING
+  Prioriza y explica;
+  no contrata ni descarta
+  automáticamente.
+end note
+
+legend bottom
+  |= Color |= Responsabilidad |
+  |<#8FC1F0> | Interfaz de entrada |
+  |<#DCECF8> | Lógica de aplicación y dominio |
+  |<#D4E5F2> | Adaptador de infraestructura |
+  |<#BEDCF2> | Contenedor colaborador |
+endlegend
+
+@enduml

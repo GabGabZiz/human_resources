@@ -1,0 +1,81 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear catálogo para las pruebas
+# @name createErrorPublicationType
+POST {{baseUrl}}/api/catalogs/publication-types
+Content-Type: {{contentType}}
+
+{"title":"Tipo temporal {{$timestamp}}"}
+
+### Repetir título ignorando mayúsculas - esperado: 409 Conflict
+POST {{baseUrl}}/api/catalogs/publication-types
+Content-Type: {{contentType}}
+
+{"title":"{{createErrorPublicationType.response.body.$.title}}"}
+
+### Preparar candidato
+# @name createCandidateForRecognitionErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+
+{
+  "firstLastName": "López",
+  "names": "Mario",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-01-10"
+}
+
+### Preparar currículum
+# @name createResumeForRecognitionErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForRecognitionErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+
+{"date":"2025-01-10","place":"La Paz","comment":"Prueba de errores"}
+
+### Crear publicación dependiente
+# @name createProtectedPublication
+POST {{baseUrl}}/api/resumes/{{createResumeForRecognitionErrors.response.body.$.id}}/publications
+Content-Type: {{contentType}}
+
+{
+  "publicationTypeId": {{createErrorPublicationType.response.body.$.id}},
+  "title": "Publicación protegida",
+  "publicationDate": "2024-01-01"
+}
+
+### Intentar eliminar catálogo en uso - esperado: 409 Conflict
+DELETE {{baseUrl}}/api/catalogs/publication-types/{{createErrorPublicationType.response.body.$.id}}
+
+### Fecha futura - esperado: 400 Bad Request
+POST {{baseUrl}}/api/resumes/{{createResumeForRecognitionErrors.response.body.$.id}}/publications
+Content-Type: {{contentType}}
+
+{
+  "publicationTypeId": {{createErrorPublicationType.response.body.$.id}},
+  "title": "Publicación futura",
+  "publicationDate": "2099-01-01"
+}
+
+### Tipo inexistente - esperado: 404 Not Found
+POST {{baseUrl}}/api/resumes/{{createResumeForRecognitionErrors.response.body.$.id}}/publications
+Content-Type: {{contentType}}
+
+{
+  "publicationTypeId": 9223372036854775807,
+  "title": "Publicación sin tipo",
+  "publicationDate": "2024-01-01"
+}
+
+### Limpiar en el orden correcto
+DELETE {{baseUrl}}/api/publications/{{createProtectedPublication.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/catalogs/publication-types/{{createErrorPublicationType.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/resumes/{{createResumeForRecognitionErrors.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForRecognitionErrors.response.body.$.id}}

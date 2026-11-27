@@ -1,0 +1,63 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear currículum para candidato inexistente - esperado: 404 Not Found
+POST {{baseUrl}}/api/candidates/9223372036854775807/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "No debe crearse"
+}
+
+### Listar currículums de candidato inexistente - esperado: 404 Not Found
+GET {{baseUrl}}/api/candidates/9223372036854775807/resumes
+Accept: application/json
+
+### Crear candidato para validar datos del currículum - esperado: 201 Created
+# @name createCandidateForInvalidResume
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Rojas",
+  "names": "Miguel",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1991-07-12"
+}
+
+### Fecha futura inválida - esperado: 400 Bad Request
+POST {{baseUrl}}/api/candidates/{{createCandidateForInvalidResume.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2099-01-01",
+  "place": "La Paz",
+  "comment": "La fecha no puede estar en el futuro"
+}
+
+### Consultar currículum inexistente - esperado: 404 Not Found
+GET {{baseUrl}}/api/resumes/9223372036854775807
+Accept: application/json
+
+### Actualizar currículum inexistente - esperado: 404 Not Found
+PUT {{baseUrl}}/api/resumes/9223372036854775807
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "No debe actualizarse"
+}
+
+### Eliminar currículum inexistente - esperado: 404 Not Found
+DELETE {{baseUrl}}/api/resumes/9223372036854775807
+
+### Limpiar el candidato de prueba - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForInvalidResume.response.body.$.id}}

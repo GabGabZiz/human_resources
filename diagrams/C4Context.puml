@@ -1,0 +1,45 @@
+@startuml C4-Context
+' === C4-PlantUML includes (context) ===
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+UpdateElementStyle("person", $bgColor="#2F80C9", $fontColor="#FFFFFF", $borderColor="#174A7E")
+UpdateElementStyle("external_person", $bgColor="#8DBCE0", $fontColor="#102A43", $borderColor="#3D6F8F")
+UpdateElementStyle("system", $bgColor="#2F80C9", $fontColor="#FFFFFF", $borderColor="#174A7E")
+UpdateElementStyle("external_system", $bgColor="#DCECF8", $fontColor="#102A43", $borderColor="#6A94B8")
+UpdateBoundaryStyle("system", $bgColor="#F7FBFF", $fontColor="#174A7E", $borderColor="#6A94B8")
+
+LAYOUT_WITH_LEGEND()
+
+' Personas
+Person(analista, "Analista de RR. HH.", "Registra postulaciones, valida datos y arma ternas.")
+Person(coordinador, "Coordinador/Comité", "Consulta paneles, revisa ternas y decide.")
+Person(admin, "Administrador del sistema", "Gestiona usuarios, roles y catálogos.")
+Person_Ext(postulante, "Postulante (externo)", "Envía CV y anexos por canales establecidos.")
+Person_Ext(auditor, "Auditor interno", "Solicita evidencias y revisa bitácoras.")
+
+' Sistema en foco
+System_Boundary(ucb, "Universidad Católica Boliviana") {
+  System(reclutamiento, "SISTEMA DE ORGANIZACIÓN DE CV CON METADATOS, OCR Y DSS PARA RECLUTAMIENTO (UCB)", "Plataforma web para gestionar CV y apoyar a la toma de decisiones mediante datos normalizados.")
+}
+
+' Sistemas externos
+System_Ext(correo, "Correo institucional", "Envío/recepción de notificaciones y convocatorias.")
+System_Ext(planilla, "Planilla institucional", "Fuente de datos tabular con postulaciones recibidas.")
+System_Ext(ocr, "Servicio de extracción de texto", "Extrae texto y metadatos desde documentos enviados.")
+System_Ext(auth, "Servicio de identidad institucional", "Autenticación de usuarios.")
+System_Ext(repo, "Repositorio/Almacenamiento institucional", "Almacenamiento de respaldos y exportaciones.")
+
+' Relaciones
+Rel(postulante, correo, "Envía CV/anexos")
+Rel(analista, reclutamiento, "Registra, adjunta, filtra, arma ternas", "Web")
+Rel(coordinador, reclutamiento, "Consulta paneles, revisa ternas", "Web")
+Rel(admin, reclutamiento, "Administra usuarios, roles y catálogos", "Web")
+Rel(auditor, reclutamiento, "Consulta auditorías y reportes", "Web")
+
+Rel(reclutamiento, correo, "Envía notificaciones")
+Rel(reclutamiento, planilla, "Importa postulaciones (carga por lotes)")
+Rel(reclutamiento, ocr, "Envía documentos para extracción de texto y metadatos")
+Rel(reclutamiento, auth, "Autentica usuarios")
+Rel(reclutamiento, repo, "Exporta listados, ternas y reportes")
+
+@enduml

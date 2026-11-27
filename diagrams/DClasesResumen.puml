@@ -1,0 +1,35 @@
+@startuml Personas_CV_resumen
+title Personas y CV - Simplificado
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype ortho
+
+hide members
+
+class Candidato
+class HojaDeVida
+
+package "Formación y datos actuales" as P1 {
+  class FormacionYDatos
+}
+package "Experiencia" as P2 {
+  class Experiencia
+}
+package "Producción y proyectos" as P3 {
+  class ProduccionProyectos
+}
+package "Méritos y afiliaciones" as P4 {
+  class MeritosAfiliaciones
+}
+package "Referencias e incompatibilidades" as P5 {
+  class ReferenciasIncompatibilidades
+}
+
+Candidato "1" -- "0..*" HojaDeVida
+HojaDeVida *-- FormacionYDatos
+HojaDeVida *-- Experiencia
+HojaDeVida *-- ProduccionProyectos
+HojaDeVida *-- MeritosAfiliaciones
+HojaDeVida *-- ReferenciasIncompatibilidades
+@enduml

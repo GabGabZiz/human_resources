@@ -1,316 +1,128 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import RequireAuth from "@/components/auth/RequireAuth";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useCanWrite } from "@/components/auth/CanWrite";
 import { AppShell } from "@/components/layout";
-import {
-  SearchBar,
-  FilterButton,
-  Button,
-  ActionMenu,
-  DataTable,
-  Column,
-} from "@/components/ui";
-import { Resume, ResumesResponse, User } from "@/types";
+import UploadResumeModal from "@/components/resumes/UploadResumeModal";
+import { ActionMenu, Button, Column, DataTable, ErrorState, SearchBar, TableSkeleton, Toast, ToastMessage } from "@/components/ui";
+import { formatApiDateForDisplay } from "@/lib/dates";
+import { CandidateResume, CandidateResumesResponse } from "@/types";
 
-// ─── Upload Modal ──────────────────────────────────────────────────────────────
-// A simple modal overlay — like a sliding drawer that covers the screen dimly
-function UploadModal({ onClose }: { onClose: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  async function handleUpload() {
-    if (!file) return;
-    setUploading(true);
-    // Call mock upload endpoint
-    await fetch("/api/candidates/upload", { method: "POST" });
-    setUploading(false);
-    setSuccess(true);
-    setTimeout(onClose, 1200);
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-gray-900">Subir Documento</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 cursor-pointer"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-
-        {/* Drop zone */}
-        <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-gray-200 rounded-xl py-10 cursor-pointer hover:border-[var(--ucb-purple)] hover:bg-purple-50/30 transition-all duration-200">
-          <svg
-            className="w-8 h-8 text-gray-300"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-            />
-          </svg>
-          <span className="text-sm text-gray-400">
-            {file ? file.name : "Haz clic o arrastra un archivo aquí"}
-          </span>
-          <input
-            type="file"
-            className="hidden"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
-
-        {success ? (
-          <p className="text-center text-green-600 font-medium text-sm">
-            ✓ Documento subido correctamente
-          </p>
-        ) : (
-          <div className="flex gap-3">
-            <Button variant="secondary" fullWidth onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button
-              fullWidth
-              loading={uploading}
-              onClick={handleUpload}
-              disabled={!file}
-            >
-              Subir
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+export default function ResumesPage() {
+  return <RequireAuth><ResumesContent /></RequireAuth>;
 }
 
-// ─── Main Page ─────────────────────────────────────────────────────────────────
-export default function ResumesPage() {
+function ResumesContent() {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [resumes, setResumes] = useState<Resume[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const canWrite = useCanWrite();
+  const [resumes, setResumes] = useState<CandidateResume[]>([]);
+  const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
-  const [showUpload, setShowUpload] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // Load user from localStorage — like reading the session badge at the door
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({ size: "100", sort: "txDate,desc" });
+      if (search.trim()) params.set("q", search.trim());
+      const response = await fetch(`/api/resumes?${params.toString()}`, { cache: "no-store", signal });
+      const data = (await response.json()) as CandidateResumesResponse & { message?: string };
+      if (!response.ok) throw new Error(data.message ?? "No fue posible cargar las hojas de vida.");
+      setResumes(data.resumes);
+      setTotal(data.total);
+    } catch (loadError) {
+      if (loadError instanceof DOMException && loadError.name === "AbortError") return;
+      setError(loadError instanceof Error ? loadError.message : "No fue posible cargar las hojas de vida.");
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [search]);
+
   useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (!stored) {
-      router.push("/auth/login");
-      return;
-    }
-    setUser(JSON.parse(stored));
-  }, [router]);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => { void load(controller.signal); }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [load]);
 
-  // Fetch resumes from mock endpoint on mount
-  useEffect(() => {
-    async function load() {
-      try {
-        const res = await fetch("/api/resumes");
-        const data: ResumesResponse = await res.json();
-        setResumes(data.resumes);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
-
-  // Client-side search filter — like a spotlight narrowing on a stage
-  const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    if (!q) return resumes;
-    return resumes.filter(
-      (r) =>
-        r.candidateName.toLowerCase().includes(q) ||
-        r.fileName.toLowerCase().includes(q),
-    );
-  }, [resumes, search]);
-
-  // Status badge styling helper
-  const getStatusStyles = (status: Resume["status"]) => {
-    switch (status) {
-      case "approved":
-        return "bg-green-50 text-green-700 border border-green-200";
-      case "reviewed":
-        return "bg-blue-50 text-blue-700 border border-blue-200";
-      case "pending":
-        return "bg-yellow-50 text-yellow-700 border border-yellow-200";
-      case "rejected":
-        return "bg-red-50 text-red-700 border border-red-200";
-      default:
-        return "bg-gray-50 text-gray-700 border border-gray-200";
-    }
-  };
-
-  const getStatusLabel = (status: Resume["status"]) => {
-    const labels: Record<Resume["status"], string> = {
-      approved: "Aprobado",
-      reviewed: "Revisado",
-      pending: "Pendiente",
-      rejected: "Rechazado",
-    };
-    return labels[status];
-  };
-
-  // Column definitions — each is a "lens" that extracts one field from a Resume row
-  const columns: Column<Resume>[] = [
+  const columns: Column<CandidateResume>[] = [
     {
       key: "candidateName",
       header: "Candidato",
-      render: (row) => (
-        <span
-          className="font-medium text-gray-800 truncate max-w-[200px] block"
-          title={row.candidateName}
-        >
-          {row.candidateName}
-        </span>
-      ),
-      width: "200px",
-    },
-    {
-      key: "fileName",
-      header: "Archivo",
-      render: (row) => (
-        <span
-          className="text-gray-500 truncate max-w-[200px] block"
-          title={row.fileName}
-        >
-          {row.fileName}
-        </span>
-      ),
+      render: (row) => <button type="button" onClick={() => router.push(`/home/candidates/${row.candidateId}?tab=resumes`)} className="max-w-[240px] truncate text-left font-semibold text-gray-800 hover:text-[var(--ucb-purple)]">{row.candidateName}</button>,
       width: "250px",
     },
     {
-      key: "uploadDate",
-      header: "Fecha de Carga",
-      render: (row) => (
-        <span className="text-gray-500">
-          {new Date(row.uploadDate).toLocaleDateString("es-ES")}
-        </span>
-      ),
+      key: "version",
+      header: "Versión",
+      render: (row) => <span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700">v{row.version}</span>,
+      width: "90px",
+    },
+    {
+      key: "fileName",
+      header: "Archivo PDF",
+      render: (row) => row.hasFile ? <div className="max-w-[300px]"><p className="truncate text-sm font-medium text-gray-700" title={row.fileName}>{row.fileName}</p><p className="mt-1 text-xs text-gray-400">{formatBytes(row.fileSize)}</p></div> : <span className="text-sm text-amber-600">Versión sin archivo</span>,
+      width: "320px",
+    },
+    {
+      key: "date",
+      header: "Fecha",
+      render: (row) => <span className="text-gray-500">{formatApiDateForDisplay(row.date)}</span>,
       width: "150px",
     },
     {
-      key: "status",
-      header: "Estado",
-      render: (row) => (
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyles(
-            row.status,
-          )}`}
-        >
-          {getStatusLabel(row.status)}
-        </span>
-      ),
-      width: "120px",
+      key: "extractionStatus",
+      header: "Extracción",
+      render: (row) => <div><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${row.extractionStatus === "processed" ? "bg-green-50 text-green-700" : row.extractionStatus === "partial" ? "bg-amber-50 text-amber-700" : "bg-gray-100 text-gray-600"}`}>{row.extractionStatus === "processed" ? "Procesada" : row.extractionStatus === "partial" ? "Revisar" : "Sin procesar"}</span>{row.extractedRecords > 0 ? <p className="mt-1 text-xs text-gray-400">{row.extractedRecords} registros</p> : null}</div>,
+      width: "130px",
+    },
+    {
+      key: "place",
+      header: "Lugar",
+      render: (row) => <span className="text-gray-500">{row.place || "—"}</span>,
+      width: "150px",
     },
     {
       key: "__actions__",
       header: "",
-      render: (row) => (
-        <div className="flex justify-end">
-          <ActionMenu
-            actions={[
-              {
-                label: "Ver documento",
-                onClick: () => alert(`Ver: ${row.fileName}`),
-              },
-              {
-                label: "Cambiar estado",
-                onClick: () => alert(`Cambiar estado: ${row.candidateName}`),
-              },
-              {
-                label: "Descargar",
-                onClick: () => alert(`Descargar: ${row.fileName}`),
-              },
-              {
-                label: "Eliminar",
-                onClick: () => alert(`Eliminar: ${row.candidateName}`),
-                danger: true,
-              },
-            ]}
-          />
-        </div>
-      ),
+      render: (row) => <div className="flex justify-end"><ActionMenu actions={[
+        ...(row.hasFile ? [
+          { label: "Ver PDF", onClick: () => window.open(`/api/resumes/${row.id}/file`, "_blank", "noopener,noreferrer") },
+          { label: "Descargar PDF", onClick: () => { window.location.href = `/api/resumes/${row.id}/file?download=true`; } },
+        ] : []),
+        { label: "Abrir perfil", onClick: () => router.push(`/home/candidates/${row.candidateId}?tab=resumes`) },
+      ]} /></div>,
       width: "60px",
     },
   ];
 
   if (!user) return null;
-
   return (
-    <AppShell user={user}>
-      {/* Page header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Hojas de Vida
-        </h1>
-        <Button onClick={() => setShowUpload(true)}>
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-          Subir Documento
-        </Button>
+    <AppShell user={user} pageTitle="Hojas de vida">
+      <Toast message={toast} onClose={() => setToast(null)} />
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div><h1 className="text-2xl font-bold tracking-tight text-gray-900">Hojas de vida</h1><p className="mt-1 text-sm text-gray-500">{total} versiones registradas.</p></div>
+        {canWrite ? <Button onClick={() => setUploadOpen(true)}>Registrar hoja de vida</Button> : null}
       </div>
-
-      {/* Search + filter bar */}
-      <div className="flex gap-3 mb-5">
-        <SearchBar
-          value={search}
-          onChange={setSearch}
-          placeholder="Buscar por nombre o archivo..."
-        />
-        <FilterButton />
-      </div>
-
-      {/* Table */}
-      {loading ? (
-        <div className="flex items-center justify-center py-20 text-gray-400 text-sm">
-          Cargando hojas de vida...
-        </div>
-      ) : (
-        <DataTable<Resume>
-          columns={columns}
-          rows={filtered}
-          keyField="id"
-          emptyMessage="No se encontraron hojas de vida."
-        />
-      )}
-
-      {/* Upload modal */}
-      {showUpload && <UploadModal onClose={() => setShowUpload(false)} />}
+      <div className="mb-5 max-w-2xl"><SearchBar value={search} onChange={setSearch} placeholder="Buscar por candidato, documento o archivo PDF..." /></div>
+      {loading ? <TableSkeleton rows={7} /> : null}
+      {!loading && error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
+      {!loading && !error ? <DataTable<CandidateResume> columns={columns} rows={resumes} keyField="id" emptyMessage="No se encontraron hojas de vida." /> : null}
+      {canWrite && uploadOpen ? <UploadResumeModal open onClose={() => setUploadOpen(false)} onUploaded={async (resume, createdCandidate, manualEntry, postulation) => { setUploadOpen(false); await load(); setToast({ type: resume.extractionStatus === "partial" ? "warning" : "success", text: `${createdCandidate ? `Candidato ${resume.candidateName} creado. ` : ""}${manualEntry ? `Hoja de vida registrada manualmente con ${resume.extractedRecords} registros.` : `Hoja de vida importada: ${resume.extractedRecords} registros extraídos${resume.extractionStatus === "partial" ? ". Revisa las advertencias de extracción." : "."}`}${postulation ? ` Postulación creada en ${postulation.convocatoryTitle}.` : ""}` }); }} /> : null}
     </AppShell>
   );
+}
+
+function formatBytes(value: number | null) {
+  if (value === null) return "Tamaño desconocido";
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }

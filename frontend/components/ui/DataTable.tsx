@@ -17,6 +17,7 @@ interface DataTableProps<T> {
   rows: T[];
   keyField: keyof T;
   emptyMessage?: string;
+  rowOffset?: number;
 }
 
 export default function DataTable<T>({
@@ -24,6 +25,7 @@ export default function DataTable<T>({
   rows,
   keyField,
   emptyMessage = "No hay datos disponibles.",
+  rowOffset = 0,
 }: DataTableProps<T>) {
   return (
     <div className="w-full overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -38,22 +40,20 @@ export default function DataTable<T>({
               <th
                 key={col.key}
                 style={{ width: col.width }}
-                className="text-left px-4 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider"
+                className={`${
+                  col.key === "__actions__" ? "text-right" : "text-left"
+                } px-4 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider`}
               >
-                {col.header}
+                {col.key === "__actions__" ? "Acciones" : col.header}
               </th>
             ))}
-            {/* Actions column placeholder */}
-            <th className="text-right px-5 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">
-              Acciones
-            </th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
             <tr>
               <td
-                colSpan={columns.length + 2}
+                colSpan={columns.length + 1}
                 className="text-center py-12 text-gray-400 text-sm"
               >
                 {emptyMessage}
@@ -67,19 +67,18 @@ export default function DataTable<T>({
               >
                 {/* Row number */}
                 <td className="px-5 py-3.5 text-gray-400 font-medium text-xs">
-                  {index + 1}.
+                  {rowOffset + index + 1}.
                 </td>
                 {columns.map((col) => (
-                  <td key={col.key} className="px-4 py-3.5 text-gray-700">
+                  <td
+                    key={col.key}
+                    className={`${col.key === "__actions__" ? "text-right" : ""} px-4 py-3.5 text-gray-700`}
+                  >
                     {col.render
                       ? col.render(row, index)
                       : String((row as Record<string, unknown>)[col.key] ?? "")}
                   </td>
                 ))}
-                {/* Actions slot — parent fills this via a "actions" column */}
-                <td className="px-5 py-3.5 text-right">
-                  {/* Rendered via columns if key === "__actions__" */}
-                </td>
               </tr>
             ))
           )}

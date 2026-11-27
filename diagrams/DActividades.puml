@@ -1,0 +1,46 @@
+@startuml DActividades.puml
+title Proceso de registro de postulación (OCR) — UCB
+
+skinparam monochrome true
+skinparam shadowing false
+skinparam activity {
+  BorderThickness 1.2
+  StartColor White
+  EndColor White
+  BackgroundColor White
+  BarColor Black
+  DiamondBackgroundColor White
+}
+
+|Analista RR. HH.|
+start
+:Seleccionar archivo (PDF/imagen) y convocatoria;
+:Click **Enviar**;
+
+|Sistema|
+:Guardar archivo temporal;
+:Extraer metadatos (OCR) y pre-llenar campos;
+:Mostrar datos del postulante para revisión;
+
+|Analista RR. HH.|
+:Revisar/ajustar campos propuestos;
+:Click **Confirmar alta**;
+
+|Sistema|
+:Crear/actualizar Candidato;
+:Registrar Hoja de Vida (versión);
+:Crear Postulación y adjuntar documento;
+:Enviar notificación de alta;
+
+|Coordinación / Comité|
+:Confirmar recepción de la postulación;
+:Click **OK**;
+
+|Sistema|
+:Registrar confirmación;
+:Notificar resultado al analista;
+
+|Analista RR. HH.|
+:Recibir notificación exitosa;
+stop
+@enduml

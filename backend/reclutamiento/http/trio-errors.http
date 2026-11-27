@@ -1,0 +1,162 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear convocatoria en borrador - esperado: 201 Created
+# @name createDraftCallForTrioErrors
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Convocatoria auxiliar para ternas",
+  "description": "Pruebas de validación de ternas",
+  "requirements": "Cumplir requisitos",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "draft"
+}
+
+### Crear terna en convocatoria borrador - esperado: 409 Conflict
+POST {{baseUrl}}/api/calls/{{createDraftCallForTrioErrors.response.body.$.id}}/trios
+Content-Type: {{contentType}}
+
+{
+  "comments": "No debe crearse"
+}
+
+### Abrir la convocatoria - esperado: 200 OK
+PUT {{baseUrl}}/api/calls/{{createDraftCallForTrioErrors.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Convocatoria auxiliar para ternas",
+  "description": "Pruebas de validación de ternas",
+  "requirements": "Cumplir requisitos",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Crear terna válida - esperado: 201 Created
+# @name createTrioForErrors
+POST {{baseUrl}}/api/calls/{{createDraftCallForTrioErrors.response.body.$.id}}/trios
+Content-Type: {{contentType}}
+
+{
+  "comments": "Terna auxiliar"
+}
+
+### Crear candidato auxiliar - esperado: 201 Created
+# @name createCandidateForTrioErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+
+{
+  "firstLastName": "Mendoza",
+  "names": "Luis",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-10-22"
+}
+
+### Crear currículum auxiliar - esperado: 201 Created
+# @name createResumeForTrioErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForTrioErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz"
+}
+
+### Crear postulación recibida - esperado: 201 Created
+# @name createPostulationForTrioErrors
+POST {{baseUrl}}/api/calls/{{createDraftCallForTrioErrors.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+
+{
+  "resumeId": {{createResumeForTrioErrors.response.body.$.id}},
+  "receptionDate": "2025-01-15"
+}
+
+### Incorporar postulación no preseleccionada - esperado: 409 Conflict
+POST {{baseUrl}}/api/trios/{{createTrioForErrors.response.body.$.id}}/items
+Content-Type: {{contentType}}
+
+{
+  "postulationId": {{createPostulationForTrioErrors.response.body.$.id}},
+  "score": 80.00
+}
+
+### Puntaje negativo - esperado: 400 Bad Request
+POST {{baseUrl}}/api/trios/{{createTrioForErrors.response.body.$.id}}/items
+Content-Type: {{contentType}}
+
+{
+  "postulationId": {{createPostulationForTrioErrors.response.body.$.id}},
+  "score": -1.00
+}
+
+### Preparar la postulación: revisión - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulationForTrioErrors.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+
+{
+  "state": "in_review",
+  "motive": "Preparación de terna"
+}
+
+### Preparar la postulación: preselección - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulationForTrioErrors.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+
+{
+  "state": "preselected",
+  "motive": "Preparación de terna"
+}
+
+### Incorporar postulación válida - esperado: 201 Created
+# @name createTrioItemForErrors
+POST {{baseUrl}}/api/trios/{{createTrioForErrors.response.body.$.id}}/items
+Content-Type: {{contentType}}
+
+{
+  "postulationId": {{createPostulationForTrioErrors.response.body.$.id}},
+  "score": 80.00
+}
+
+### Repetir integrante - esperado: 409 Conflict
+POST {{baseUrl}}/api/trios/{{createTrioForErrors.response.body.$.id}}/items
+Content-Type: {{contentType}}
+
+{
+  "postulationId": {{createPostulationForTrioErrors.response.body.$.id}},
+  "score": 80.00
+}
+
+### Eliminar postulación que pertenece a una terna - esperado: 409 Conflict
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForTrioErrors.response.body.$.id}}
+
+### Consultar terna inexistente - esperado: 404 Not Found
+GET {{baseUrl}}/api/trios/9223372036854775807
+Accept: application/json
+
+### Retirar integrante - esperado: 204 No Content
+DELETE {{baseUrl}}/api/trio-items/{{createTrioItemForErrors.response.body.$.id}}
+
+### Eliminar terna - esperado: 204 No Content
+DELETE {{baseUrl}}/api/trios/{{createTrioForErrors.response.body.$.id}}
+
+### Limpiar postulación - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForTrioErrors.response.body.$.id}}
+
+### Limpiar convocatoria - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createDraftCallForTrioErrors.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForTrioErrors.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForTrioErrors.response.body.$.id}}

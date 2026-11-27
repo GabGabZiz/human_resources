@@ -1,0 +1,145 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear convocatoria abierta - esperado: 201 Created
+# @name createCallForTrio
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Coordinador de selección",
+  "description": "Convocatoria para probar la gestión de ternas",
+  "requirements": "Experiencia en procesos de selección",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Crear candidato - esperado: 201 Created
+# @name createCandidateForTrio
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Rojas",
+  "secondLastName": "Vargas",
+  "names": "Andrea",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1992-05-18"
+}
+
+### Crear currículum - esperado: 201 Created
+# @name createResumeForTrio
+POST {{baseUrl}}/api/candidates/{{createCandidateForTrio.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV para terna"
+}
+
+### Crear postulación - esperado: 201 Created
+# @name createPostulationForTrio
+POST {{baseUrl}}/api/calls/{{createCallForTrio.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForTrio.response.body.$.id}},
+  "receptionDate": "2025-01-15"
+}
+
+### Pasar a revisión - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulationForTrio.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+
+{
+  "state": "in_review",
+  "motive": "Revisión para conformar terna"
+}
+
+### Preseleccionar - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulationForTrio.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+
+{
+  "state": "preselected",
+  "motive": "Cumple el perfil requerido"
+}
+
+### Crear terna - esperado: 201 Created
+# @name createTrio
+POST {{baseUrl}}/api/calls/{{createCallForTrio.response.body.$.id}}/trios
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "comments": "Primera terna del proceso"
+}
+
+### Incorporar postulación - esperado: 201 Created, estado in_trio
+# @name createTrioItem
+POST {{baseUrl}}/api/trios/{{createTrio.response.body.$.id}}/items
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "postulationId": {{createPostulationForTrio.response.body.$.id}},
+  "score": 88.50,
+  "comment": "Buen ajuste al perfil"
+}
+
+### Consultar terna y sus integrantes - esperado: 200 OK
+GET {{baseUrl}}/api/trios/{{createTrio.response.body.$.id}}
+Accept: application/json
+
+### Listar ternas de la convocatoria - esperado: 200 OK
+GET {{baseUrl}}/api/calls/{{createCallForTrio.response.body.$.id}}/trios
+Accept: application/json
+
+### Actualizar puntaje del integrante - esperado: 200 OK
+PUT {{baseUrl}}/api/trio-items/{{createTrioItem.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "score": 91.25,
+  "comment": "Puntaje ajustado por el comité"
+}
+
+### Actualizar comentario de la terna - esperado: 200 OK
+PUT {{baseUrl}}/api/trios/{{createTrio.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "comments": "Terna revisada por el comité"
+}
+
+### Retirar integrante - esperado: 204, vuelve a preselected
+DELETE {{baseUrl}}/api/trio-items/{{createTrioItem.response.body.$.id}}
+
+### Comprobar estado de la postulación - esperado: 200 OK, preselected
+GET {{baseUrl}}/api/postulations/{{createPostulationForTrio.response.body.$.id}}
+Accept: application/json
+
+### Eliminar terna - esperado: 204 No Content
+DELETE {{baseUrl}}/api/trios/{{createTrio.response.body.$.id}}
+
+### Limpiar postulación - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForTrio.response.body.$.id}}
+
+### Limpiar convocatoria - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createCallForTrio.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForTrio.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForTrio.response.body.$.id}}

@@ -1,0 +1,94 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear candidato para búsquedas - esperado: 201 Created
+# @name createCandidateForSearch
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+
+{
+  "firstLastName": "Buscador",
+  "secondLastName": "Pruebas",
+  "names": "Candidato {{$timestamp}}",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1992-08-15",
+  "email": "busqueda.{{$timestamp}}@example.com"
+}
+
+### Crear currículum - esperado: 201 Created
+# @name createResumeForSearch
+POST {{baseUrl}}/api/candidates/{{createCandidateForSearch.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV para búsquedas"
+}
+
+### Crear convocatoria - esperado: 201 Created
+# @name createCallForSearch
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+
+{
+  "title": "Convocatoria buscable {{$timestamp}}",
+  "description": "Convocatoria para probar filtros",
+  "requirements": "Experiencia demostrable",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Crear postulación - esperado: 201 Created
+# @name createPostulationForSearch
+POST {{baseUrl}}/api/calls/{{createCallForSearch.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+
+{
+  "resumeId": {{createResumeForSearch.response.body.$.id}},
+  "receptionDate": "2025-01-15"
+}
+
+### Asignar puntaje - esperado: 200 OK
+PUT {{baseUrl}}/api/postulations/{{createPostulationForSearch.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "rulesScore": 87.50,
+  "observations": "Evaluación para reportes"
+}
+
+### Buscar candidatos por documento - esperado: 200 OK paginado
+GET {{baseUrl}}/api/candidates/search?q={{createCandidateForSearch.response.body.$.documentNumber}}&documentType=CI&page=0&size=10
+Accept: application/json
+
+### Buscar convocatorias abiertas - esperado: 200 OK paginado
+GET {{baseUrl}}/api/calls/search?q=Convocatoria buscable&state=open&page=0&size=10
+Accept: application/json
+
+### Buscar postulaciones con puntaje mínimo - esperado: 200 OK paginado
+GET {{baseUrl}}/api/postulations/search?callId={{createCallForSearch.response.body.$.id}}&state=received&minimumScore=80&page=0&size=10
+Accept: application/json
+
+### Consultar resumen global - esperado: 200 OK
+GET {{baseUrl}}/api/reports/dashboard
+Accept: application/json
+
+### Consultar reporte de la convocatoria - esperado: 200 OK
+GET {{baseUrl}}/api/reports/calls/{{createCallForSearch.response.body.$.id}}
+Accept: application/json
+
+### Limpiar postulación - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForSearch.response.body.$.id}}
+
+### Limpiar convocatoria - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createCallForSearch.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForSearch.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForSearch.response.body.$.id}}

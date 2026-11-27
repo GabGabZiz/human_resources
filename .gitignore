@@ -1,0 +1,64 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and editor state
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.factorypath
+.settings/
+.apt_generated/
+.sts4-cache/
+
+# Logs, crash dumps and local process files
+*.log
+*.pid
+hs_err_pid*.log
+replay_pid*.log
+
+# Java and Maven build output
+.mvn-cache/
+**/target/
+*.class
+
+# Node, Next.js and frontend build output
+**/node_modules/
+**/.next/
+**/coverage/
+**/.turbo/
+**/.vercel/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Temporary and generated project artifacts
+/tmp/
+/out/
+/output/
+/frontend.zip
+
+# Local database exports and backups
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+
+# Runtime uploads and OCR working data contain personal information. Keep only
+# explicitly maintained SQL seed files located directly in this directory.
+backend/reclutamiento/data/*
+!backend/reclutamiento/data/*.sql
+

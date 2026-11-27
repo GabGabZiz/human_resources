@@ -1,0 +1,78 @@
+@startuml C4_Container
+!pragma layout smetana
+
+title C4 - Nivel 2: Contenedor
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #455A64
+skinparam ArrowFontColor #263238
+skinparam ArrowFontSize 11
+skinparam noteBackgroundColor #EEF6FC
+skinparam noteBorderColor #6A94B8
+skinparam componentStyle rectangle
+skinparam component {
+  BorderColor #3D6F8F
+  BackgroundColor #DCECF8
+  FontColor #102A43
+  RoundCorner 12
+}
+skinparam database {
+  BorderColor #527DA3
+  BackgroundColor #C9DFF0
+  FontColor #102A43
+}
+skinparam folder {
+  BorderColor #6A94B8
+  BackgroundColor #EAF4FB
+  FontColor #102A43
+}
+skinparam rectangle {
+  BorderColor #546E7A
+  BackgroundColor #F7FBFF
+  FontColor #102A43
+  RoundCorner 16
+}
+
+actor "Usuario autorizado\n(RR. HH., comité,\nadministración o auditoría)" as USUARIO
+
+rectangle "Sistema de gestión de postulaciones y CV" as SISTEMA {
+  component "Aplicación web\n[React / Next.js]\n\nInterfaz responsiva para captura, consulta,\nfiltros, ternas, auditoría y dashboard." as WEB #A9D0F5
+
+  component "API REST\n[Java / Spring Boot]\n\nReglas de negocio, autenticación, RBAC,\nvalidaciones y coordinación del proceso." as API
+
+  component "Procesador de trabajos\n[Java / Spring Boot]\n\nImportación masiva, OCR, exportaciones,\nnotificaciones y tareas de retención." as WORKER
+
+  database "Base de datos relacional\n[PostgreSQL]\n\nCandidatos, postulaciones, formación,\nexperiencia, convocatorias, roles,\ntransiciones, reglas y auditoría." as DB #C9DFF0
+
+  folder "Repositorio documental\n[PDF / imagen]\n\nCV, anexos, archivos de importación,\nreportes y exportaciones." as STORAGE #EAF4FB
+}
+
+rectangle "Correo institucional\n[SMTP / API]\n\nRecepción y notificaciones." as EMAIL #E3EFF8
+artifact "Plantilla institucional\n[CSV / XLSX]" as SHEET #E3EFF8
+
+USUARIO --> WEB : Utiliza mediante HTTPS
+WEB --> API : JSON / HTTPS; carga y\ndescarga de archivos
+
+API --> DB : Lee y persiste datos\nmediante JPA / JDBC
+API --> STORAGE : Guarda y recupera\ndocumentos autorizados
+API --> WORKER : Programa procesos\nde larga duración
+
+WORKER --> DB : Actualiza lotes, metadatos,\nindicadores y trazabilidad
+WORKER --> STORAGE : Lee documentos y\ngenera resultados
+WORKER --> EMAIL : Envía alertas y\nnotificaciones
+SHEET --> WEB : Archivo seleccionado\npor el analista
+
+legend bottom
+  |= Color |= Tipo C4 |
+  |<#A9D0F5> | Aplicación cliente |
+  |<#DCECF8> | Contenedor de aplicación |
+  |<#C9DFF0> | Almacén de datos estructurados |
+  |<#EAF4FB> | Almacén documental |
+  |<#E3EFF8> | Dependencia externa |
+endlegend
+
+@enduml

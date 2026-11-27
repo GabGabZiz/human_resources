@@ -1,0 +1,50 @@
+@startuml UseCase - Coordinacion y Auditoria
+title Casos de uso - Coordinacion, Administracion, Auditoria y Cumplimiento
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BorderColor #2F3A4B
+  RoundCorner 10
+}
+skinparam usecase {
+  BorderColor #2F3A4B
+  BackgroundColor #F4F7FF
+}
+skinparam actor {
+  BorderColor #2F3A4B
+  BackgroundColor #FFFFFF
+}
+
+actor "Coordinador/Comite" as Comite
+actor "Administrador del sistema" as Admin
+actor "Auditor interno" as Auditor
+
+
+rectangle "Sistema de Reclutamiento UCB" as Sistema {
+
+  rectangle "Decision y seguimiento" as G_DSS #EAF2FF {
+    usecase "Visualizar embudo por convocatoria" as UC_Embudo
+    usecase "Ver porcentaje que cumple\nrequisitos minimos" as UC_Porcentaje
+    usecase "Resumen de terna\n(fortalezas, debilidades, cumplimiento)" as UC_Resumen
+    usecase "Ordenar resultados\npor reglas" as UC_Ordenar
+  }
+
+  rectangle "Gobernanza y control" as G_Gob #F9F0FF {
+    usecase "Administrar permisos por rol" as UC_Permisos
+    usecase "Consultar auditoria\n(accesos, cambios, exportaciones)" as UC_Auditoria
+    usecase "Aplicar retencion y eliminacion\nsegun politica" as UC_Retencion
+  }
+
+  UC_Resumen --> UC_Ordenar : <<include>>
+}
+
+Comite --> UC_Embudo
+Comite --> UC_Porcentaje
+Comite --> UC_Resumen
+Comite --> UC_Ordenar
+Comite --> UC_Retencion
+
+Admin --> UC_Permisos
+Auditor --> UC_Auditoria
+@enduml

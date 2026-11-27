@@ -1,0 +1,121 @@
+@startuml
+title Práctica 1 - Procedimiento
+
+start
+:Preparar materiales e instrumentos
+(termómetro, probeta, balanza, multímetro, densímetro, etc.);
+
+' 4.1 Temperatura
+partition "4.1 Medidas de temperatura" {
+  :4.1.1 Temperatura ambiente
+  - Termómetro suspendido en pinza del soporte universal
+  - Leer y registrar;
+
+  :4.1.2 Temperatura de ebullición
+  - Vaso 250–500 mL con agua al 60%
+  - Calentar según indicaciones
+  - Controlar periódicamente
+  - Registrar T máx. estable;
+
+  :4.1.3 Temperatura de fusión del hielo
+  - Vaso 250 mL: hielo granulado + agua hasta mitad
+  - Esperar equilibrio de fusión
+  - Bulbo cubierto por hielo
+  - Registrar T mín. estable;
+}
+
+' 4.2 Volumen
+partition "4.2 Volumen" {
+  :4.2.1 Sólidos granulares
+  - Usar caja metálica
+  - Llenar y enrasar (regla/espátula)
+  - Volumen = volumen del recipiente;
+
+  :4.2.2 Sólidos regulares
+  - Medir dimensiones características
+  - Volumen por fórmula geométrica;
+
+  :4.2.3 Sólidos irregulares
+  - Probeta con agua (V inicial)
+  - Sumergir sólido
+  - Leer V final
+  - Volumen = Vfinal − Vinicial;
+
+  :4.2.4 Líquidos
+  - Medir con instrumentos volumétricos (probeta, matraz aforado)
+  - Registrar volumen
+  - (Si matraz aforado: pesar también su contenido);
+}
+
+' 4.3 Masa
+partition "4.3 Masa" {
+  :Determinar masa de las mismas sustancias (sólidas y líquidas)
+  - Con y sin recipiente
+  - Usar balanza eléctrica
+  - Registrar;
+}
+
+' 4.4 Flujo volumétrico
+partition "4.4 Flujo volumétrico" {
+  :Probeta graduada + cronómetro
+  - Medir volumen en un tiempo fijo o tiempo para un volumen
+  - Mantener flujo lo más constante posible
+  - Repetir varias veces y promediar;
+}
+
+' 4.5 Voltaje
+partition "4.5 Voltaje" {
+  :Docente explica uso del tester/multímetro
+  - Medir voltaje de tomas del laboratorio
+  - Secuencia aprox. 30 min
+  - Registrar;
+}
+
+' 4.6 Densidad sólidos regulares
+partition "4.6 Densidad de sólidos de geometría regular" {
+  :Obtener volumen (4.2.2)
+  Obtener masa (4.3)
+  Calcular densidad promedio ρ = m/V;
+}
+
+' 4.7 Densidad sólidos amorfos
+partition "4.7 Densidad de sólidos amorfos" {
+  if (Método?) then (Opción A\nDesplazamiento)
+    :Medir masa en balanza;
+    :Probeta: Vinicial;
+    :Sumergir sólido (sin burbujas);
+    :Vfinal;
+    :ρ = m/(Vfinal − Vinicial);
+  else (Opción B\nArquímedes)
+    :Medir masa en aire;
+    :Medir masa sumergido en agua destilada (balanza);
+    :Calcular con fórmula indicada;
+  endif
+}
+
+' 4.8 Densidad sólidos granulares
+partition "4.8 Densidad de sólidos granulares" {
+  :Recipiente de volumen conocido
+  - Medir masa recipiente vacío y con sólido
+  - (por diferencia: masa del sólido)
+  - Volumen conocido
+  - Calcular ρ = m/V;
+}
+
+' 4.9 Densidad ácido sulfúrico
+partition "4.9 Densidad del ácido sulfúrico" {
+  :Medición indirecta con densímetro
+  - Leer grados Baumé (°Bé)
+  - Convertir a densidad según relaciones;
+}
+
+' 4.10 Densidad alcohol etílico
+partition "4.10 Densidad del alcohol etílico" {
+  :Medición indirecta con alcoholímetro
+  - Leer grados Gay-Lussac (composición % v/v)
+  - Determinar densidad del alcohol
+    (relación con densidad del agua);
+}
+
+stop
+@enduml

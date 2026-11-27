@@ -1,0 +1,155 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Color de etiqueta inválido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/tags
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "name": "Color inválido {{$timestamp}}",
+  "description": "No debe registrarse",
+  "colorHex": "rojo"
+}
+
+### Crear tipo documental auxiliar - esperado: 201 Created
+# @name createTypeForMetadataErrors
+POST {{baseUrl}}/api/document-types
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Documento auxiliar {{$timestamp}}"
+}
+
+### Repetir tipo documental ignorando mayúsculas - esperado: 409 Conflict
+POST {{baseUrl}}/api/document-types
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "{{createTypeForMetadataErrors.response.body.$.title}}"
+}
+
+### Crear candidato auxiliar - esperado: 201 Created
+# @name createCandidateForMetadataErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Paredes",
+  "names": "Marco",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1991-07-12"
+}
+
+### Crear currículum auxiliar - esperado: 201 Created
+# @name createResumeForMetadataErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForMetadataErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz"
+}
+
+### Crear convocatoria auxiliar - esperado: 201 Created
+# @name createCallForMetadataErrors
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Convocatoria auxiliar de documentos",
+  "description": "Pruebas de validación",
+  "requirements": "Documentación completa",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Crear postulación auxiliar - esperado: 201 Created
+# @name createPostulationForMetadataErrors
+POST {{baseUrl}}/api/calls/{{createCallForMetadataErrors.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForMetadataErrors.response.body.$.id}},
+  "receptionDate": "2025-01-15"
+}
+
+### Crear documento auxiliar - esperado: 201 Created
+# @name createDocumentForMetadataErrors
+POST {{baseUrl}}/api/postulations/{{createPostulationForMetadataErrors.response.body.$.id}}/documents
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "documentTypeId": {{createTypeForMetadataErrors.response.body.$.id}},
+  "name": "auxiliar.pdf",
+  "url": "https://files.example.test/auxiliar.pdf",
+  "contentHash": "hash-auxiliar-{{$timestamp}}"
+}
+
+### Repetir hash del documento - esperado: 409 Conflict
+POST {{baseUrl}}/api/postulations/{{createPostulationForMetadataErrors.response.body.$.id}}/documents
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "documentTypeId": {{createTypeForMetadataErrors.response.body.$.id}},
+  "name": "copia.pdf",
+  "url": "https://files.example.test/copia.pdf",
+  "contentHash": "{{createDocumentForMetadataErrors.response.body.$.contentHash}}"
+}
+
+### Eliminar tipo documental en uso - esperado: 409 Conflict
+DELETE {{baseUrl}}/api/document-types/{{createTypeForMetadataErrors.response.body.$.id}}
+
+### Crear etiqueta auxiliar - esperado: 201 Created
+# @name createTagForMetadataErrors
+POST {{baseUrl}}/api/tags
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "name": "Etiqueta auxiliar {{$timestamp}}",
+  "description": "Prueba de duplicados",
+  "colorHex": "#E76F51"
+}
+
+### Asignar etiqueta - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulationForMetadataErrors.response.body.$.id}}/tags/{{createTagForMetadataErrors.response.body.$.id}}
+
+### Repetir asignación - esperado: 409 Conflict
+POST {{baseUrl}}/api/postulations/{{createPostulationForMetadataErrors.response.body.$.id}}/tags/{{createTagForMetadataErrors.response.body.$.id}}
+
+### Consultar documento inexistente - esperado: 404 Not Found
+GET {{baseUrl}}/api/documents/9223372036854775807
+Accept: application/json
+
+### Eliminar etiqueta y sus asignaciones - esperado: 204 No Content
+DELETE {{baseUrl}}/api/tags/{{createTagForMetadataErrors.response.body.$.id}}
+
+### Eliminar documento auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/documents/{{createDocumentForMetadataErrors.response.body.$.id}}
+
+### Eliminar tipo documental auxiliar - esperado: 204 No Content
+DELETE {{baseUrl}}/api/document-types/{{createTypeForMetadataErrors.response.body.$.id}}
+
+### Limpiar postulación - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForMetadataErrors.response.body.$.id}}
+
+### Limpiar convocatoria - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createCallForMetadataErrors.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForMetadataErrors.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForMetadataErrors.response.body.$.id}}

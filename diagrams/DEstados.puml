@@ -1,0 +1,49 @@
+@startuml DEstados.puml
+title Diagrama de estados — Postulación UCB
+
+left to right direction
+hide empty description
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam state {
+  BackgroundColor #F7FAFF
+  BorderColor #2F3A4B
+  RoundCorner 8
+}
+
+[*] --> R : recibir_cv
+
+state "Recibida" as R
+state "EnRevisión" as ER
+state "Observada" as OB
+state "Preseleccionada" as PS
+state "Rechazada" as RE
+state "Aprobada" as AP
+state "Cerrada" as CE
+
+state "EnTerna" as ET {
+  state "Preparando" as ET_PRE
+  state "Enviada" as ET_ENV
+  [*] --> ET_PRE
+  ET_PRE --> ET_ENV : enviar_a_comité / solicitar_ajustes
+}
+
+R --> ER : asignar_revisor
+R --> RE : descartar_inicial
+ER --> OB : observar / solicitar_aclaración
+OB --> ER : recibir_corrección
+ER --> PS : cumple_requisitos
+ER --> RE : no_cumple
+
+PS --> ET : agregar_a_terna
+ET --> AP : decisión_comité = aprobada
+ET --> RE : decisión_comité = rechazada
+
+ER --> RE : no_responde_plazo
+PS --> RE : retirar_de_proceso
+
+AP --> CE : formalizar / fin_proceso
+RE --> CE : notificación_emitida
+CE --> [*]
+
+@enduml

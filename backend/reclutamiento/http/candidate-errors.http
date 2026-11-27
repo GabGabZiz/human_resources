@@ -1,0 +1,72 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Solicitud con datos inválidos - esperado: 400 Bad Request
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "",
+  "names": "",
+  "documentType": "CI",
+  "documentNumber": "",
+  "birthdate": "2035-01-01",
+  "email": "correo-invalido"
+}
+
+### Consultar candidato inexistente - esperado: 404 Not Found
+GET {{baseUrl}}/api/candidates/9223372036854775807
+Accept: application/json
+
+### Eliminar candidato inexistente - esperado: 404 Not Found
+DELETE {{baseUrl}}/api/candidates/9223372036854775807
+Accept: application/json
+
+### Actualizar candidato inexistente - esperado: 404 Not Found
+PUT {{baseUrl}}/api/candidates/9223372036854775807
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Inexistente",
+  "names": "Candidato",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-01-01",
+  "email": "inexistente@example.com"
+}
+
+### Preparar candidato para comprobar duplicados - esperado: 201 Created
+# @name createCandidateForDuplicateTest
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Quispe",
+  "secondLastName": "Mamani",
+  "names": "Carlos",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "documentIssuedIn": "CB",
+  "birthdate": "1990-08-21",
+  "email": "carlos.quispe@example.com"
+}
+
+### Repetir el documento anterior - esperado: 409 Conflict
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Otro",
+  "names": "Candidato",
+  "documentType": "{{createCandidateForDuplicateTest.response.body.$.documentType}}",
+  "documentNumber": "{{createCandidateForDuplicateTest.response.body.$.documentNumber}}",
+  "birthdate": "1992-05-10",
+  "email": "otro@example.com"
+}
+
+### Limpiar el candidato usado en la prueba - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForDuplicateTest.response.body.$.id}}

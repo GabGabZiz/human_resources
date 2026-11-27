@@ -1,0 +1,132 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Preparar candidato - esperado: 201 Created
+# @name createCandidateForSections
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Vargas",
+  "secondLastName": "Rojas",
+  "names": "Daniela",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1993-09-14"
+}
+
+### Preparar currículum - esperado: 201 Created
+# @name createResumeForSections
+POST {{baseUrl}}/api/candidates/{{createCandidateForSections.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV con formación, idiomas y empleo actual"
+}
+
+### Crear grado académico - esperado: 201 Created
+# @name createAcademicGrade
+POST {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/academic-grades
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Licenciatura en Ingeniería de Sistemas",
+  "institution": "Universidad Católica Boliviana",
+  "grade": "Licenciatura",
+  "graduationDate": "2018-12-10"
+}
+
+### Listar grados académicos - esperado: 200 OK
+GET {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/academic-grades
+Accept: application/json
+
+### Actualizar grado académico - esperado: 200 OK
+PUT {{baseUrl}}/api/academic-grades/{{createAcademicGrade.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Ingeniería de Sistemas",
+  "institution": "Universidad Católica Boliviana",
+  "grade": "Licenciatura",
+  "graduationDate": "2018-12-10"
+}
+
+### Crear idioma - esperado: 201 Created
+# @name createLanguageSkill
+POST {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/language-skills
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "languageName": "Inglés",
+  "readingLevel": "avanzado",
+  "writingLevel": "intermedio",
+  "speakingLevel": "avanzado"
+}
+
+### Listar idiomas - esperado: 200 OK
+GET {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/language-skills
+Accept: application/json
+
+### Actualizar idioma - esperado: 200 OK
+PUT {{baseUrl}}/api/language-skills/{{createLanguageSkill.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "languageName": "Inglés",
+  "readingLevel": "nativo",
+  "writingLevel": "avanzado",
+  "speakingLevel": "nativo"
+}
+
+### Crear empleo actual - esperado: 201 Created
+POST {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/current-job
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "employerName": "Universidad Católica Boliviana",
+  "positionTitle": "Analista de Sistemas",
+  "officeTelephone": "2440000",
+  "officeAddress": "Av. 14 de Septiembre",
+  "incorporationDate": "2023-02-01"
+}
+
+### Consultar empleo actual - esperado: 200 OK
+GET {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/current-job
+Accept: application/json
+
+### Actualizar empleo actual - esperado: 200 OK
+PUT {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/current-job
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "employerName": "Universidad Católica Boliviana",
+  "positionTitle": "Analista Senior",
+  "officeTelephone": "2440000",
+  "officeAddress": "Av. 14 de Septiembre",
+  "incorporationDate": "2023-02-01"
+}
+
+### Eliminar empleo actual - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}/current-job
+
+### Eliminar idioma - esperado: 204 No Content
+DELETE {{baseUrl}}/api/language-skills/{{createLanguageSkill.response.body.$.id}}
+
+### Eliminar grado académico - esperado: 204 No Content
+DELETE {{baseUrl}}/api/academic-grades/{{createAcademicGrade.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForSections.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForSections.response.body.$.id}}

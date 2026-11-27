@@ -1,0 +1,40 @@
+@startuml DSecuencias4.puml
+title Notificaciones programadas por vencimientos
+
+box "Planificador" #EEEEEE
+  participant "Planificador (CRON)" as CRON
+end box
+participant "API (HTTP)" as API
+participant "SrvNotificaciones" as SNOTI
+participant "SrvPlantillas" as STPL
+database  "Repositorio (DB)" as DB
+participant "Correo" as MAIL
+participant "Auditoría" as AUD
+
+' 1) Disparo del ciclo
+CRON -> API : POST /tareas/notificaciones/ejecutar
+API -> SNOTI : iniciarEjecucion()
+
+' 2) Consulta de pendientes (vencimientos, SLAs, recordatorios)
+SNOTI -> DB : SELECT pendientes (tipología, destinatarios, contexto)
+DB --> SNOTI : ListaPendientes
+SNOTI -> AUD : log(evento="notify_scan", cantidad=ListaPendientes.size)
+
+' 3) Construcción de mensajes (sin representar bucle, el servicio itera internamente)
+SNOTI -> STPL : generarContenido(ListaPendientes)
+STPL --> SNOTI : MensajesRenderizados [{destino, asunto, cuerpo, adjuntos}]
+
+' 4) Envío de correos (fan-out interno)
+SNOTI -> MAIL : enviar(MensajesRenderizados)
+MAIL --> SNOTI : ResultadoEnvio {enviados, fallidos, ids}
+
+' 5) Persistencia de resultados y auditoría
+SNOTI -> DB : UPDATE/INSERT resultados por pendiente (estado, timestamp, intento)
+DB --> SNOTI : UpdateResult o InsertResult
+SNOTI -> AUD : log(evento="notify_send", enviados, fallidos)
+
+' 6) Resumen a la API y respuesta al planificador
+SNOTI --> API : ResultadoEjecucion {pendientes, enviados, fallidos}
+API --> CRON : 200 OK + resumen
+
+@enduml

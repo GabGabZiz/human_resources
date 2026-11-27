@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { User } from "@/types";
 
 // Each nav item: label shown + the route it links to + optional icon name
 interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
+  roles?: User["role"][];
 }
 
 // Nav sections group related items under a heading — like chapters in a book
@@ -31,6 +34,11 @@ const icons = {
         strokeWidth={1.8}
         d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
       />
+    </svg>
+  ),
+  asignaturas: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5v-15zM4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 18.5" />
     </svg>
   ),
   candidatos: (
@@ -208,21 +216,6 @@ const icons = {
       />
     </svg>
   ), */
-  help: (
-    <svg
-      className="w-4 h-4"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-      />
-    </svg>
-  ),
   logout: (
     <svg
       className="w-4 h-4"
@@ -250,12 +243,17 @@ const NAV_SECTIONS: NavSection[] = [
         icon: icons.convocatoria,
       },
       {
+        label: "Asignaturas",
+        href: "/home/subjects",
+        icon: icons.asignaturas,
+      },
+      {
         label: "Candidatos",
         href: "/home/candidates",
         icon: icons.candidatos,
       },
       {
-        label: "Postulación",
+        label: "Postulaciones",
         href: "/home/postulations",
         icon: icons.postulacion,
       },
@@ -271,15 +269,21 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         label: "Resumen",
-        href: "/home/dashboard/summary",
+        href: "/home/dashboard/overview",
         icon: icons.resumen,
       },
       {
-        label: "Creación de Ternas",
-        href: "/dashboard/ternas/crear",
-        icon: icons.hojas,
+        label: "Evaluación y ranking",
+        href: "/home/evaluations",
+        icon: icons.dashboard,
       },
-      { label: "Ternas", href: "/home/dashboard/trios", icon: icons.ternas },
+      {
+        label: "Creación de Ternas",
+        href: "/home/trios/create",
+        icon: icons.hojas,
+        roles: ["admin", "manager"],
+      },
+      { label: "Ternas", href: "/home/trios", icon: icons.ternas },
     ],
   },
   {
@@ -287,22 +291,31 @@ const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         label: "Control de Acceso",
-        href: "/home/access",
+        href: "/home/access-management",
         icon: icons.control,
+        roles: ["admin"],
       },
-      { label: "Logs", href: "/home/logs", icon: icons.logs },
+      { label: "Auditoría", href: "/home/audit", icon: icons.logs, roles: ["admin"] },
       /* { label: "Ajustes", href: "/home/settings", icon: icons.ajustes }, */
     ],
   },
 ];
 
-const BOTTOM_ITEMS = [
-  { label: "Ayuda", href: "/dashboard/ayuda", icon: icons.help },
-  { label: "Log out", href: "/auth/login", icon: icons.logout },
-];
-
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const visibleSections = NAV_SECTIONS
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.roles || (user && item.roles.includes(user.role))),
+    }))
+    .filter((section) => section.items.length > 0);
+
+  function handleLogout() {
+    logout();
+    router.replace("/auth/login");
+  }
 
   return (
     <aside
@@ -322,7 +335,7 @@ export default function Sidebar() {
 
       {/* Scrollable nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2">
-        {NAV_SECTIONS.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.heading} className="mb-4">
             {section.heading && (
               <p className="px-3 mb-1 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
@@ -358,16 +371,14 @@ export default function Sidebar() {
 
       {/* Bottom fixed items */}
       <div className="border-t border-gray-100 py-2 px-2">
-        {BOTTOM_ITEMS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-all duration-150"
-          >
-            <span className="text-gray-400">{item.icon}</span>
-            {item.label}
-          </Link>
-        ))}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-all duration-150"
+        >
+          <span className="text-gray-400">{icons.logout}</span>
+          Cerrar sesión
+        </button>
       </div>
     </aside>
   );

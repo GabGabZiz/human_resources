@@ -1,0 +1,143 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear candidato auxiliar - esperado: 201 Created
+# @name createCandidateForMetadata
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Salazar",
+  "secondLastName": "Mamani",
+  "names": "Elena",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1992-06-20"
+}
+
+### Crear currículum auxiliar - esperado: 201 Created
+# @name createResumeForMetadata
+POST {{baseUrl}}/api/candidates/{{createCandidateForMetadata.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV para documentos y etiquetas"
+}
+
+### Crear convocatoria abierta - esperado: 201 Created
+# @name createCallForMetadata
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Especialista de selección",
+  "description": "Convocatoria para probar metadatos",
+  "requirements": "Experiencia en selección de personal",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Crear postulación - esperado: 201 Created
+# @name createPostulationForMetadata
+POST {{baseUrl}}/api/calls/{{createCallForMetadata.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForMetadata.response.body.$.id}},
+  "receptionDate": "2025-01-15"
+}
+
+### Crear tipo documental - esperado: 201 Created
+# @name createDocumentType
+POST {{baseUrl}}/api/document-types
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Certificado de trabajo {{$timestamp}}"
+}
+
+### Listar tipos documentales - esperado: 200 OK
+GET {{baseUrl}}/api/document-types
+Accept: application/json
+
+### Registrar referencia a un documento - esperado: 201 Created
+# @name createAttachedDocument
+POST {{baseUrl}}/api/postulations/{{createPostulationForMetadata.response.body.$.id}}/documents
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "documentTypeId": {{createDocumentType.response.body.$.id}},
+  "name": "certificado-trabajo.pdf",
+  "url": "https://files.example.test/certificado-trabajo.pdf",
+  "contentHash": "sha256-certificado-{{$timestamp}}"
+}
+
+### Listar documentos de la postulación - esperado: 200 OK
+GET {{baseUrl}}/api/postulations/{{createPostulationForMetadata.response.body.$.id}}/documents
+Accept: application/json
+
+### Actualizar referencia del documento - esperado: 200 OK
+PUT {{baseUrl}}/api/documents/{{createAttachedDocument.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "documentTypeId": {{createDocumentType.response.body.$.id}},
+  "name": "certificado-trabajo-actualizado.pdf",
+  "url": "https://files.example.test/certificado-trabajo-actualizado.pdf",
+  "contentHash": "sha256-certificado-actualizado-{{$timestamp}}"
+}
+
+### Crear etiqueta - esperado: 201 Created
+# @name createRecruitmentTag
+POST {{baseUrl}}/api/tags
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "name": "Documentación completa {{$timestamp}}",
+  "description": "El candidato presentó todos los respaldos",
+  "colorHex": "#2A9D8F"
+}
+
+### Asignar etiqueta - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulationForMetadata.response.body.$.id}}/tags/{{createRecruitmentTag.response.body.$.id}}
+Accept: application/json
+
+### Listar etiquetas de la postulación - esperado: 200 OK
+GET {{baseUrl}}/api/postulations/{{createPostulationForMetadata.response.body.$.id}}/tags
+Accept: application/json
+
+### Desasignar etiqueta - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForMetadata.response.body.$.id}}/tags/{{createRecruitmentTag.response.body.$.id}}
+
+### Eliminar etiqueta - esperado: 204 No Content
+DELETE {{baseUrl}}/api/tags/{{createRecruitmentTag.response.body.$.id}}
+
+### Eliminar documento - esperado: 204 No Content
+DELETE {{baseUrl}}/api/documents/{{createAttachedDocument.response.body.$.id}}
+
+### Eliminar tipo documental - esperado: 204 No Content
+DELETE {{baseUrl}}/api/document-types/{{createDocumentType.response.body.$.id}}
+
+### Limpiar postulación - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulationForMetadata.response.body.$.id}}
+
+### Limpiar convocatoria - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createCallForMetadata.response.body.$.id}}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForMetadata.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForMetadata.response.body.$.id}}

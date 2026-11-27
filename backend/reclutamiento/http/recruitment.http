@@ -1,0 +1,143 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear candidato para el flujo de reclutamiento - esperado: 201 Created
+# @name createCandidateForRecruitment
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Vargas",
+  "secondLastName": "Quispe",
+  "names": "Carla",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "documentIssuedIn": "LP",
+  "birthdate": "1993-05-12",
+  "email": "carla.vargas@example.com"
+}
+
+### Crear currículum - esperado: 201 Created
+# @name createResumeForRecruitment
+POST {{baseUrl}}/api/candidates/{{createCandidateForRecruitment.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "Currículum para proceso de selección"
+}
+
+### Crear convocatoria en borrador - esperado: 201 Created
+# @name createRecruitmentCall
+POST {{baseUrl}}/api/calls
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Analista de Recursos Humanos",
+  "description": "Proceso para incorporar un analista al equipo",
+  "requirements": "Licenciatura y dos años de experiencia",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "draft"
+}
+
+### Abrir convocatoria - esperado: 200 OK
+PUT {{baseUrl}}/api/calls/{{createRecruitmentCall.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Analista de Recursos Humanos",
+  "description": "Proceso para incorporar un analista al equipo",
+  "requirements": "Licenciatura y dos años de experiencia",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "open"
+}
+
+### Listar convocatorias - esperado: 200 OK
+GET {{baseUrl}}/api/calls
+Accept: application/json
+
+### Crear postulación - esperado: 201 Created, estado received
+# @name createPostulation
+POST {{baseUrl}}/api/calls/{{createRecruitmentCall.response.body.$.id}}/postulations
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "resumeId": {{createResumeForRecruitment.response.body.$.id}},
+  "receptionDate": "2025-01-15",
+  "observations": "Documentos recibidos"
+}
+
+### Listar postulaciones de la convocatoria - esperado: 200 OK
+GET {{baseUrl}}/api/calls/{{createRecruitmentCall.response.body.$.id}}/postulations
+Accept: application/json
+
+### Actualizar evaluación de la postulación - esperado: 200 OK
+PUT {{baseUrl}}/api/postulations/{{createPostulation.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "rulesScore": 86.50,
+  "observations": "Documentación completa"
+}
+
+### Pasar a revisión - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulation.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "state": "in_review",
+  "motive": "Inicia la revisión de antecedentes"
+}
+
+### Preseleccionar - esperado: 201 Created
+POST {{baseUrl}}/api/postulations/{{createPostulation.response.body.$.id}}/transitions
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "state": "preselected",
+  "motive": "Cumple los requisitos de la convocatoria"
+}
+
+### Consultar historial, incluye el registro inicial - esperado: 200 OK
+GET {{baseUrl}}/api/postulations/{{createPostulation.response.body.$.id}}/transitions
+Accept: application/json
+
+### Cerrar la convocatoria - esperado: 200 OK
+PUT {{baseUrl}}/api/calls/{{createRecruitmentCall.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "Analista de Recursos Humanos",
+  "description": "Proceso para incorporar un analista al equipo",
+  "requirements": "Licenciatura y dos años de experiencia",
+  "unit": "Recursos Humanos",
+  "publicationDate": "2025-01-01",
+  "deadline": "2030-12-31",
+  "state": "closed"
+}
+
+### Eliminar postulación de prueba - esperado: 204 No Content
+DELETE {{baseUrl}}/api/postulations/{{createPostulation.response.body.$.id}}
+
+### Eliminar convocatoria de prueba - esperado: 204 No Content
+DELETE {{baseUrl}}/api/calls/{{createRecruitmentCall.response.body.$.id}}
+
+### Eliminar currículum de prueba - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForRecruitment.response.body.$.id}}
+
+### Eliminar candidato de prueba - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForRecruitment.response.body.$.id}}

@@ -1,0 +1,63 @@
+@startuml DSecuencias5.puml
+title Creación de nuevo registro con OCR — Ingesta de CV y alta de postulación
+
+actor Analista
+participant "Web (UI)" as WEB
+participant "API (HTTP)" as API
+participant "SrvAlmacenamiento" as STORE
+participant "SrvOCR" as S_OCR
+participant "SrvParsing/Normalización" as S_PARSE
+participant "SrvValidación" as S_VAL
+participant "SrvMatching" as S_MATCH
+database  "Repositorio (DB)" as DB
+participant "Auditoría" as AUD
+
+' 1) Selección y envío del CV (fuente para OCR)
+Analista -> WEB : Seleccionar CV (PDF/imagen)
+WEB -> WEB : Verificar extensión/tamaño local
+WEB -> API : POST /cv/ingestar {archivoUrl="/mnt/data/FORMATO-HOJA-DE-VIDA-UCB-V.24.pdf", convocatoriaId, usuarioId}
+
+' 2) Recepción y almacenamiento temporal
+API -> STORE : guardarTemporal(archivoUrl)
+STORE --> API : rutaTemporal
+
+' 3) OCR sobre el archivo fuente
+API -> S_OCR : leerTextoYZonas(rutaTemporal)
+S_OCR --> API : textoPlano + fragmentos (bloques, líneas)
+
+' 4) Parsing y normalización hacia metadatos UCB
+API -> S_PARSE : extraerCampos(textoPlano, fragmentos)
+S_PARSE --> API : metadatos {identificación, formación, experiencia, contactos, etc.}
+
+' 5) Validaciones de negocio y catálogos
+API -> S_VAL : validarMetadatos(metadatos, convocatoriaId)
+S_VAL --> API : resultadoValidación {ok, observaciones}
+
+' 6) Matching para evitar duplicados
+API -> S_MATCH : buscarCoincidencias(docId/email, nombres)
+S_MATCH --> API : coincidencia {candidatoId?}
+
+' 7) Alta de entidades (sin ramificar: el servicio decide upsert)
+API -> DB : UPSERT Candidato (usando coincidencia si existe)
+DB  --> API : candidatoId
+API -> DB : INSERT HojaDeVida (vinculada a candidatoId)
+DB  --> API : hojaDeVidaId
+API -> DB : INSERT Postulacion (convocatoriaId, hojaDeVidaId, fuente=OCR)
+DB  --> API : postulacionId
+API -> DB : INSERT secciones del CV (grados, experiencias, idiomas, etc.)
+DB  --> API : OK secciones
+
+' 8) Adjuntar archivo original y sellar hash
+API -> DB : INSERT DocumentoAdjunto {postulacionId, tipo="CV", url=rutaTemporal, hash}
+DB  --> API : docAdjuntoId
+
+' 9) Auditoría integral
+API -> AUD : log(evento="ocr_ingest_start", archivo=rutaTemporal, usuarioId)
+API -> AUD : log(evento="ocr_parsed", camposExtraidos=metadatos.claves)
+API -> AUD : log(evento="cv_created", candidatoId, hojaDeVidaId, postulacionId, docAdjuntoId)
+
+' 10) Respuesta al cliente
+API --> WEB : {postulacionId, candidatoId, hojaDeVidaId, observacionesValidación}
+WEB --> Analista : Mostrar confirmación y resumen de campos capturados
+
+@enduml

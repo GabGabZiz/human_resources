@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   SearchBar,
   FilterButton,
@@ -11,7 +11,7 @@ import {
   DataTable,
   Column,
 } from "@/components/ui";
-import { Trio, TriosResponse, User } from "@/types";
+import { Trio, TriosResponse } from "@/types";
 
 // ─── Upload Modal ──────────────────────────────────────────────────────────────
 // A simple modal overlay — like a sliding drawer that covers the screen dimly
@@ -106,22 +106,11 @@ function UploadModal({ onClose }: { onClose: () => void }) {
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function TriosPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
   const [trios, setTrios] = useState<Trio[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showUpload, setShowUpload] = useState(false);
-
-  // Load user from localStorage — like reading the session badge at the door
-  useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (!stored) {
-      router.push("/auth/login");
-      return;
-    }
-    setUser(JSON.parse(stored));
-  }, [router]);
 
   // Fetch trios from mock endpoint on mount
   useEffect(() => {

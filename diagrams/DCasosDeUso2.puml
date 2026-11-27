@@ -1,0 +1,61 @@
+@startuml UseCase - Analista de RRHH
+title Casos de uso - Analista de RR. HH.
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BorderColor #2F3A4B
+  RoundCorner 10
+}
+skinparam usecase {
+  BorderColor #2F3A4B
+  BackgroundColor #F4F7FF
+}
+skinparam actor {
+  BorderColor #2F3A4B
+  BackgroundColor #FFFFFF
+}
+
+actor "Analista RR. HH." as Analista
+
+rectangle "Sistema de Organización de CV para la UCB" as Sistema {
+
+  rectangle "Ingesta y organizacion" as G_Ingesta #EAF2FF {
+    usecase "Importar postulaciones\ndesde plantilla" as UC_Importar
+    usecase "Registrar postulacion\n(manual, OCR)" as UC_Registrar
+    usecase "Revisar y confirmar\ncampos antes de guardar" as UC_Confirmar
+    usecase "Adjuntar respaldos" as UC_Adjuntos
+    usecase "Validar formato y coherencia" as UC_Validar
+    usecase "Detectar duplicados de candidato" as UC_Duplicados
+  }
+
+  rectangle "Busqueda y priorizacion" as G_Busqueda #EDF9F0 {
+    usecase "Buscar y filtrar por criterios\n(formacion, experiencia,\ndisponibilidad)" as UC_Filtrar
+    usecase "Etiquetar postulaciones\n(completo, observado, urgente)" as UC_Etiquetar
+    usecase "Ordenar resultados por reglas" as UC_Ordenar
+  }
+
+  rectangle "Proceso y resultados" as G_Proceso #FFF3E6 {
+    usecase "Mover postulacion por etapas\n(recepcion -> revision ->\nevaluacion -> terna -> decision)" as UC_Etapas
+    usecase "Generar terna y exportar" as UC_Terna
+  }
+
+  UC_Importar --> UC_Validar : <<include>>
+  UC_Importar --> UC_Duplicados : <<include>>
+  UC_Registrar --> UC_Validar : <<include>>
+
+  UC_Registrar .> UC_Confirmar : <<extend>>
+  UC_Confirmar .> UC_Adjuntos : <<extend>>
+  UC_Terna --> UC_Filtrar : <<include>>
+  UC_Terna .> UC_Ordenar : <<extend>>
+}
+
+Analista --> UC_Importar
+Analista --> UC_Registrar
+Analista --> UC_Confirmar
+Analista --> UC_Adjuntos
+Analista --> UC_Filtrar
+Analista --> UC_Etiquetar
+Analista --> UC_Etapas
+Analista --> UC_Terna
+@enduml

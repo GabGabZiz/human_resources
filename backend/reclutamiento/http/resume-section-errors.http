@@ -1,0 +1,95 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Preparar candidato - esperado: 201 Created
+# @name createCandidateForSectionErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Mendoza",
+  "names": "Luis",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1990-05-20"
+}
+
+### Preparar currículum - esperado: 201 Created
+# @name createResumeForSectionErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForSectionErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV para probar errores de sus secciones"
+}
+
+### Grado inválido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/resumes/{{createResumeForSectionErrors.response.body.$.id}}/academic-grades
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "",
+  "institution": "",
+  "grade": "",
+  "graduationDate": "2099-01-01"
+}
+
+### Idioma inválido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/resumes/{{createResumeForSectionErrors.response.body.$.id}}/language-skills
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "languageName": "",
+  "readingLevel": "",
+  "writingLevel": "",
+  "speakingLevel": ""
+}
+
+### Crear empleo actual - esperado: 201 Created
+POST {{baseUrl}}/api/resumes/{{createResumeForSectionErrors.response.body.$.id}}/current-job
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "employerName": "Empresa de prueba",
+  "positionTitle": "Consultor",
+  "incorporationDate": "2024-01-15"
+}
+
+### Repetir empleo actual - esperado: 409 Conflict
+POST {{baseUrl}}/api/resumes/{{createResumeForSectionErrors.response.body.$.id}}/current-job
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "employerName": "Otra empresa",
+  "positionTitle": "Otro cargo",
+  "incorporationDate": "2024-02-01"
+}
+
+### Crear sección para currículum inexistente - esperado: 404 Not Found
+POST {{baseUrl}}/api/resumes/9223372036854775807/language-skills
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "languageName": "Inglés",
+  "readingLevel": "ALTO",
+  "writingLevel": "ALTO",
+  "speakingLevel": "ALTO"
+}
+
+### Limpiar empleo - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForSectionErrors.response.body.$.id}}/current-job
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForSectionErrors.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForSectionErrors.response.body.$.id}}

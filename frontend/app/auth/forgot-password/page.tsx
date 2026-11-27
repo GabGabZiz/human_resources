@@ -1,0 +1,9 @@
+"use client";
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { Button, InputField } from "@/components/ui";
+export default function ForgotPasswordPage() {
+  const [email, setEmail] = useState(""); const [loading, setLoading] = useState(false); const [message, setMessage] = useState(""); const [error, setError] = useState("");
+  async function submit(event: FormEvent) { event.preventDefault(); setLoading(true); setError(""); try { const response = await fetch("/api/auth/password-reset/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) }); const data = await response.json() as { message?: string }; if (!response.ok) throw new Error(data.message ?? "No fue posible enviar el enlace."); setMessage(data.message ?? "Revisa tu correo."); } catch (value) { setError(value instanceof Error ? value.message : "No fue posible enviar el enlace."); } finally { setLoading(false); } }
+  return <main className="flex min-h-screen items-center justify-center bg-gray-100 p-4"><form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-2xl bg-white p-8 shadow-xl"><div><h1 className="text-2xl font-bold text-gray-900">Recuperar contraseña</h1><p className="mt-2 text-sm text-gray-500">Te enviaremos un enlace temporal a tu correo institucional.</p></div>{message ? <p className="rounded-xl bg-green-50 p-4 text-sm text-green-700">{message}</p> : <><InputField label="Correo institucional" type="email" required value={email} error={error || undefined} onChange={(event) => setEmail(event.target.value)} /><Button type="submit" fullWidth loading={loading}>Enviar enlace</Button></>}<Link href="/auth/login" className="block text-center text-sm font-semibold text-[var(--ucb-purple)]">Volver al inicio de sesión</Link></form></main>;
+}

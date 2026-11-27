@@ -1,0 +1,505 @@
+@startuml DClases
+title Diagrama de Clases — Reclutamiento UCB (CRUD + Servicios del Sistema)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BorderColor #2F3A4B
+  BackgroundColor #F7FAFF
+}
+skinparam package {
+  BorderColor #2F3A4B
+  BackgroundColor #EEF3FF
+}
+
+'================== Personas, Hoja de Vida y secciones ==================
+package "Personas y CV" {
+
+  class Candidato {
+    +id: UUID
+    +primerApellido: String
+    +segundoApellido: String
+    +nombres: String
+    +apellidoCasada: String
+    +tipoDoc: String
+    +nroDoc: String
+    +expedidoEn: String
+    +genero: String
+    +estadoCivil: String
+    +fechaNacimiento: Date
+    +lugarNacimiento: String
+    +nacionalidad: String
+    +direccion: String
+    +zona: String
+    +gestora: String
+    +telefonoDomicilio: String
+    +telefonoMovil: String
+    +correo: String
+    --
+    +crear(datos): UUID
+    +obtenerPorId(id:UUID): Candidato
+    +actualizar(datos): void
+    +eliminar(): void
+    +nombreCompleto(): String
+    +validarIdentidad(): boolean
+  }
+
+  class HojaDeVida {
+    +id: UUID
+    +version: Integer
+    +fechaCreacion: DateTime
+    +fuente: String
+    +hashContenido: String
+    +comentarios: String
+    --
+    +crear(candidatoId:UUID, fuente:String): UUID
+    +obtenerPorId(id:UUID): HojaDeVida
+    +actualizar(datos): void
+    +eliminar(): void
+    +clonarComoNuevaVersion(): HojaDeVida
+    +generarHash(): String
+    +esCompleta(): boolean
+  }
+
+  class EmpleoActual {
+    +id: UUID
+    +entidad: String
+    +cargo: String
+    +telefonoOficina: String
+    +direccionTrabajo: String
+    +fechaIncorporacion: Date
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): EmpleoActual
+    +actualizar(datos): void
+    +eliminar(): void
+    +antiguedadEnAnios(): int
+  }
+
+  class GradoAcademico {
+    +id: UUID
+    +titulo: String
+    +institucion: String
+    +grado: String
+    +fechaTitulacion: Date
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~GradoAcademico~
+    +actualizar(datos): void
+    +eliminar(): void
+    +esPostgrado(): boolean
+  }
+
+  class IdiomaCompetencia {
+    +id: UUID
+    +idioma: String
+    +lee: String
+    +escribe: String
+    +habla: String
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~IdiomaCompetencia~
+    +actualizar(datos): void
+    +eliminar(): void
+    +nivelGeneral(): String
+  }
+
+  class ExperienciaProfesional {
+    +id: UUID
+    +inicioEjercicioProfesional: Date
+    +lugarTrabajo: String
+    +cargo: String
+    +desde: Date
+    +hasta: Date
+    +respaldado: Boolean
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~ExperienciaProfesional~
+    +actualizar(datos): void
+    +eliminar(): void
+    +mesesTotales(): int
+    +enCurso(): boolean
+  }
+
+  class ExperienciaDocente {
+    +id: UUID
+    +inicioDocenciaGeneral: Date
+    +inicioDocenciaUCB: Date
+    +asignatura: String
+    +universidad: String
+    +desde: Date
+    +hasta: Date
+    +respaldado: Boolean
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~ExperienciaDocente~
+    +actualizar(datos): void
+    +eliminar(): void
+    +mesesTotales(): int
+    +enCurso(): boolean
+  }
+
+  class CursoSeminarioImpartido {
+    +id: UUID
+    +titulo: String
+    +institucion: String
+    +lugarPais: String
+    +fecha: Date
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~CursoSeminarioImpartido~
+    +actualizar(datos): void
+    +eliminar(): void
+    +esReciente(umbralAnios:int): boolean
+  }
+
+  class Publicacion {
+    +id: UUID
+    +titulo: String
+    +lugarPublicacion: String
+    +fecha: Date
+    +tipo: String
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~Publicacion~
+    +actualizar(datos): void
+    +eliminar(): void
+    +citarAPA(): String
+  }
+
+  class ConsultoriaInvestigacion {
+    +id: UUID
+    +titulo: String
+    +organismoContratante: String
+    +tipo: String
+    +fecha: Date
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~ConsultoriaInvestigacion~
+    +actualizar(datos): void
+    +eliminar(): void
+    +esConsultoria(): boolean
+  }
+
+  class Distincion {
+    +id: UUID
+    +tipoDistincion: String
+    +clase: String
+    +institucion: String
+    +lugar: String
+    +fecha: Date
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~Distincion~
+    +actualizar(datos): void
+    +eliminar(): void
+    +descripcionCorta(): String
+  }
+
+  class Afiliacion {
+    +id: UUID
+    +institucion: String
+    +condicion: String
+    +fecha: Date
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~Afiliacion~
+    +actualizar(datos): void
+    +eliminar(): void
+    +antiguedadEnAnios(): int
+  }
+
+  class ReferenciaLaboral {
+    +id: UUID
+    +nombreCompleto: String
+    +cargo: String
+    +institucion: String
+    +relacionLaboral: String
+    +telefono: String
+    +correo: String
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): List~ReferenciaLaboral~
+    +actualizar(datos): void
+    +eliminar(): void
+    +validarContacto(): boolean
+  }
+
+  class IncompatibilidadDeclarada {
+    +id: UUID
+    +tieneParientesEnUCB: Boolean
+    +nombrePariente: String
+    +cargoPariente: String
+    +añoIngresoPariente: Integer
+    --
+    +crear(hojaId:UUID, datos): UUID
+    +obtenerPorHoja(hojaId:UUID): IncompatibilidadDeclarada
+    +actualizar(datos): void
+    +eliminar(): void
+    +hayIncompatibilidad(): boolean
+  }
+}
+
+' Relaciones base (tus conexiones originales)
+Candidato "1" -- "1..*" HojaDeVida : posee
+HojaDeVida "1" -- "0..1" EmpleoActual
+HojaDeVida "1" -- "0..*" GradoAcademico
+HojaDeVida "1" -- "0..*" IdiomaCompetencia
+HojaDeVida "1" -- "0..*" ExperienciaProfesional
+HojaDeVida "1" -- "0..*" ExperienciaDocente
+HojaDeVida "1" -- "0..*" CursoSeminarioImpartido
+HojaDeVida "1" -- "0..*" Publicacion
+HojaDeVida "1" -- "0..*" ConsultoriaInvestigacion
+HojaDeVida "1" -- "0..*" Distincion
+HojaDeVida "1" -- "0..*" Afiliacion
+HojaDeVida "1" -- "0..*" ReferenciaLaboral
+HojaDeVida "1" -- "0..1" IncompatibilidadDeclarada
+
+'================== Proceso de Reclutamiento ==================
+package "Proceso" {
+  enum EstadoPostulacion {
+    Recibida
+    EnRevision
+    Observada
+    Preseleccionada
+    EnTerna
+    Aprobada
+    Rechazada
+    Cerrada
+  }
+
+  class Convocatoria {
+    +id: UUID
+    +titulo: String
+    +unidad: String
+    +fechaPublicacion: Date
+    +estado: String
+    +requisitosMinimos: Text
+    --
+    +crear(datos): UUID
+    +obtenerPorId(id:UUID): Convocatoria
+    +actualizar(datos): void
+    +cerrar(): void
+    +esActiva(): boolean
+  }
+
+  class Postulacion {
+    +id: UUID
+    +fechaRecepcion: Date
+    +fechaRegistro: DateTime
+    +estado: EstadoPostulacion
+    +fuente: String
+    +puntajeReglas: Decimal
+    +observaciones: String
+    --
+    +crear(convocatoriaId:UUID, hojaId:UUID, datos): UUID
+    +obtenerPorId(id:UUID): Postulacion
+    +actualizar(datos): void
+    +eliminar(): void
+    +cambiarEstado(hacia:EstadoPostulacion, motivo:String): boolean
+    +esTransicionValida(hacia:EstadoPostulacion): boolean
+    +recalcularPuntaje(): Decimal
+    +adjuntarDocumento(doc:DocumentoAdjunto): void
+    +asignarEtiqueta(et:Etiqueta): void
+    +removerEtiqueta(et:Etiqueta): void
+  }
+
+  class DocumentoAdjunto {
+    +id: UUID
+    +tipo: String
+    +nombre: String
+    +url: String
+    +hash: String
+    +fecha: DateTime
+    --
+    +crear(postulacionId:UUID, datos): UUID
+    +obtenerPorPostulacion(postulacionId:UUID): List~DocumentoAdjunto~
+    +actualizar(datos): void
+    +eliminar(): void
+    +calcularHash(): String
+    +obtenerUrlFirmada(segundos:int): String
+  }
+
+  class Etiqueta {
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    +colorHex: String
+    --
+    +crear(nombre:String, descripcion:String, colorHex:String): UUID
+    +obtenerPorId(id:UUID): Etiqueta
+    +actualizar(datos): void
+    +eliminar(): void
+    +esValida(): boolean
+  }
+
+  class TransicionEstado {
+    +id: UUID
+    +desde: EstadoPostulacion
+    +hacia: EstadoPostulacion
+    +motivo: String
+    +fecha: DateTime
+    --
+    +registrar(postulacionId:UUID, desde:EstadoPostulacion, hacia:EstadoPostulacion, motivo:String): UUID
+    +describe(): String
+  }
+
+  class Terna {
+    +id: UUID
+    +fechaGeneracion: DateTime
+    +comentarios: String
+    --
+    +crear(convocatoriaId:UUID, comentarios:String): UUID
+    +obtenerPorId(id:UUID): Terna
+    +agregar(postulacionId:UUID): void
+    +quitar(postulacionId:UUID): void
+    +exportarCSV(): String
+  }
+
+  class TernaItem {
+    +id: UUID
+    +comentario: String
+    +puntaje: Decimal
+    --
+    +crear(ternaId:UUID, postulacionId:UUID, puntaje:Decimal, comentario:String): UUID
+    +actualizar(datos): void
+    +eliminar(): void
+    +resumen(): String
+  }
+}
+
+Convocatoria "1" -- "0..*" Postulacion
+HojaDeVida "1" -- "0..*" Postulacion : titular
+Postulacion "1" -- "0..*" DocumentoAdjunto
+Postulacion "1" -- "0..*" TransicionEstado
+Postulacion "0..*" -- "0..*" Etiqueta : via EtiquetaAsignacion
+Terna "1" -- "1..*" TernaItem
+TernaItem "*" -- "1" Postulacion
+
+'================== Seguridad y Auditoría ==================
+package "Seguridad y Auditoria" {
+  class Usuario {
+    +id: UUID
+    +nombreUsuario: String
+    +hashContrasena: String
+    +nombreCompleto: String
+    +correoElectronico: String
+    +activo: Boolean
+    --
+    +crear(datos): UUID
+    +obtenerPorId(id:UUID): Usuario
+    +actualizar(datos): void
+    +desactivar(): void
+    +tienePermiso(nombrePermiso:String): boolean
+  }
+
+  class Rol {
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    --
+    +crear(nombre:String, descripcion:String): UUID
+    +obtenerPorId(id:UUID): Rol
+    +actualizar(datos): void
+    +eliminar(): void
+    +agregarPermiso(permiso:Permiso): void
+    +quitarPermiso(permiso:Permiso): void
+  }
+  
+  class Permiso { 
+    +id: UUID
+    +nombre: String
+    +descripcion: String
+    --
+    +crear(nombre:String, descripcion:String): UUID
+    +obtenerPorId(id:UUID): Permiso
+    +actualizar(datos): void
+    +eliminar(): void
+  }
+
+  class UsuarioRol {
+    +id: UUID
+    --
+    +asignar(usuarioId:UUID, rolId:UUID): UUID
+    +revocar(usuarioId:UUID, rolId:UUID): void
+  }
+
+  class RolPermiso { 
+    +id: UUID 
+    --
+    +asignar(rolId:UUID, permisoId:UUID): UUID
+    +revocar(rolId:UUID, permisoId:UUID): void
+  }
+
+  class EventoAuditoria {
+    +id: UUID
+    +fecha: DateTime
+    +usuarioId: UUID
+    +accion: String
+    +detalles: String
+    --
+    +registrar(usuarioId:UUID, accion:String, detalles:String): UUID
+    +toJson(): String
+    +resumen(): String
+  }
+
+  class EntidadAuditora {
+    +id: UUID
+    +nombre: String
+    --
+    +emitirInforme(eventos:List~EventoAuditoria~): String
+  }
+}
+Usuario "1" -- "0..*" UsuarioRol
+Rol "1" -- "0..*" UsuarioRol
+Rol "1" -- "0..*" RolPermiso
+Permiso "1" -- "0..*" RolPermiso
+Usuario "1" -- "0..*" EventoAuditoria
+EntidadAuditora "1" -- "0..*" EventoAuditoria
+
+'================== Servicios del Sistema (Funciones clave) ==================
+package "Servicios del Sistema" {
+  class ServicioOCR {
+    +leerCamposMinimos(archivoRuta:String): Map
+    +extraerFechasYEntidad(archivoRuta:String): Map
+  }
+
+  class ServicioCargaLotes {
+    +importarPlanilla(rutaCSV_XLSX:String): ResultadoImportacion
+    +validarEstructura(ruta:String): ListaErrores
+  }
+
+  class ServicioRankingReglas {
+    +ordenarPostulaciones(convocatoriaId:UUID, filtros:Map, reglas:Map): List~Postulacion~
+  }
+
+  class ServicioNotificaciones {
+    +dispararPendientes(): int
+    +enviarCorreo(destino:String, asunto:String, cuerpo:String): boolean
+  }
+
+  class ServicioReportes {
+    +embudoPorConvocatoria(convocatoriaId:UUID): Map
+    +tiemposPorEtapa(convocatoriaId:UUID): Map
+    +exportarTerna(ternaId:UUID, formato:String): String
+  }
+
+  class ServicioExportacion {
+    +exportarCSVPostulaciones(convocatoriaId:UUID, filtros:Map): String
+  }
+
+  class ServicioSeguridad {
+    +autenticar(usuario:String, secreto:String): boolean
+    +autorizar(usuarioId:UUID, permiso:String): boolean
+  }
+}
+
+' Usos principales de servicios
+ServicioOCR ..> HojaDeVida : propone metadatos
+ServicioCargaLotes ..> Postulacion : crea/actualiza en lote
+ServicioRankingReglas ..> Postulacion : calcula puntaje/orden
+ServicioNotificaciones ..> Usuario : entrega avisos
+ServicioReportes ..> Terna : genera resúmenes/descargas
+ServicioExportacion ..> Postulacion : genera CSV
+ServicioSeguridad ..> Usuario : control de acceso
+
+@enduml

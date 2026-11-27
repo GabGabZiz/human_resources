@@ -1,0 +1,84 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Preparar candidato - esperado: 201 Created
+# @name createCandidateForExperienceErrors
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Torrez",
+  "names": "Pablo",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1991-06-10"
+}
+
+### Preparar currículum - esperado: 201 Created
+# @name createResumeForExperienceErrors
+POST {{baseUrl}}/api/candidates/{{createCandidateForExperienceErrors.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "date": "2025-01-10",
+  "place": "La Paz",
+  "comment": "CV para probar errores de experiencia"
+}
+
+### Rango profesional inválido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/resumes/{{createResumeForExperienceErrors.response.body.$.id}}/professional-experiences
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "professionalStartDate": "2015-01-01",
+  "workPlace": "Empresa",
+  "positionTitle": "Cargo",
+  "startDate": "2024-01-01",
+  "endDate": "2023-12-31"
+}
+
+### Rango docente inválido - esperado: 400 Bad Request
+POST {{baseUrl}}/api/resumes/{{createResumeForExperienceErrors.response.body.$.id}}/teaching-experiences
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "teachingStartDate": "2018-01-01",
+  "subject": "Materia",
+  "university": "Universidad",
+  "startDate": "2024-01-01",
+  "endDate": "2023-12-31"
+}
+
+### Curso con datos vacíos - esperado: 400 Bad Request
+POST {{baseUrl}}/api/resumes/{{createResumeForExperienceErrors.response.body.$.id}}/courses-taught
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "title": "",
+  "institution": "",
+  "city": "La Paz",
+  "country": "Bolivia"
+}
+
+### Experiencia para CV inexistente - esperado: 404 Not Found
+POST {{baseUrl}}/api/resumes/9223372036854775807/professional-experiences
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "workPlace": "Empresa",
+  "positionTitle": "Cargo",
+  "startDate": "2020-01-01",
+  "endDate": null
+}
+
+### Limpiar currículum - esperado: 204 No Content
+DELETE {{baseUrl}}/api/resumes/{{createResumeForExperienceErrors.response.body.$.id}}
+
+### Limpiar candidato - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForExperienceErrors.response.body.$.id}}

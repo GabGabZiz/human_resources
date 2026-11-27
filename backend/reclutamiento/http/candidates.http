@@ -1,0 +1,74 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Crear candidato - esperado: 201 Created
+# @name createCandidate
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "Pérez",
+  "secondLastName": "López",
+  "names": "Ana María",
+  "marriedLastName": null,
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "documentIssuedIn": "LP",
+  "gender": "F",
+  "maritalStatus": "SOLTERA",
+  "birthdate": "1995-04-12",
+  "birthPlace": "La Paz",
+  "nationality": "Boliviana",
+  "address": "Av. Ejemplo 123",
+  "zone": "Centro",
+  "pensionFund": "Gestora Pública",
+  "homeTelephone": null,
+  "cellphone": "70000000",
+  "email": "ana@example.com"
+}
+
+### Consultar candidato recién creado - esperado: 200 OK
+GET {{baseUrl}}/api/candidates/{{createCandidate.response.body.$.id}}
+Accept: application/json
+
+### Actualizar candidato recién creado - esperado: 200 OK
+PUT {{baseUrl}}/api/candidates/{{createCandidate.response.body.$.id}}
+Content-Type: {{contentType}}
+Accept: application/json
+
+{
+  "firstLastName": "García",
+  "secondLastName": "López",
+  "names": "Ana Actualizada",
+  "marriedLastName": null,
+  "documentType": "{{createCandidate.response.body.$.documentType}}",
+  "documentNumber": "{{createCandidate.response.body.$.documentNumber}}",
+  "documentIssuedIn": "LP",
+  "gender": "F",
+  "maritalStatus": "CASADA",
+  "birthdate": "1995-04-12",
+  "birthPlace": "La Paz",
+  "nationality": "Boliviana",
+  "address": "Calle Actualizada 456",
+  "zone": "Sopocachi",
+  "pensionFund": "Gestora Pública",
+  "homeTelephone": null,
+  "cellphone": "71111111",
+  "email": "ana.actualizada@example.com"
+}
+
+### Confirmar la actualización - esperado: 200 OK
+GET {{baseUrl}}/api/candidates/{{createCandidate.response.body.$.id}}
+Accept: application/json
+
+### Listar candidatos - esperado: 200 OK
+GET {{baseUrl}}/api/candidates?page=0&size=20&sort=id,asc
+Accept: application/json
+
+### Eliminar candidato recién creado - esperado: 204 No Content
+DELETE {{baseUrl}}/api/candidates/{{createCandidate.response.body.$.id}}
+
+### Confirmar la eliminación - esperado: 404 Not Found
+GET {{baseUrl}}/api/candidates/{{createCandidate.response.body.$.id}}
+Accept: application/json

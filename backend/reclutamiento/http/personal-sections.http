@@ -1,0 +1,115 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Preparar candidato
+# @name createCandidateForPersonalSections
+POST {{baseUrl}}/api/candidates
+Content-Type: {{contentType}}
+
+{
+  "firstLastName": "Mendoza",
+  "names": "Laura",
+  "documentType": "CI",
+  "documentNumber": "{{$timestamp}}",
+  "birthdate": "1992-08-10"
+}
+
+### Preparar currículum
+# @name createResumeForPersonalSections
+POST {{baseUrl}}/api/candidates/{{createCandidateForPersonalSections.response.body.$.id}}/resumes
+Content-Type: {{contentType}}
+
+{"date":"2025-01-10","place":"La Paz","comment":"CV con referencias y afiliaciones"}
+
+### Crear afiliación
+# @name createAffiliation
+POST {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}/affiliations
+Content-Type: {{contentType}}
+
+{
+  "institution": "Colegio de Ingenieros",
+  "condition": "Miembro",
+  "date": "2020-05-10"
+}
+
+### Listar afiliaciones
+GET {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}/affiliations
+
+### Actualizar afiliación
+PUT {{baseUrl}}/api/affiliations/{{createAffiliation.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "institution": "Colegio de Ingenieros",
+  "condition": "Miembro titular",
+  "date": "2020-05-10"
+}
+
+### Crear referencia laboral
+# @name createWorkReference
+POST {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}/work-references
+Content-Type: {{contentType}}
+
+{
+  "fullName": "María Pérez",
+  "positionTitle": "Gerente de Tecnología",
+  "institution": "Empresa Ejemplo",
+  "employmentRelationship": "Supervisor directo",
+  "phone": "70000001",
+  "email": "MARIA@EXAMPLE.COM"
+}
+
+### Listar referencias
+GET {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}/work-references
+
+### Actualizar referencia
+PUT {{baseUrl}}/api/work-references/{{createWorkReference.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "fullName": "María Elena Pérez",
+  "positionTitle": "Gerente de Tecnología",
+  "institution": "Empresa Ejemplo",
+  "employmentRelationship": "Supervisor directo",
+  "phone": "70000001",
+  "email": "maria.elena@example.com"
+}
+
+### Crear declaración de familiar
+# @name createRelativeDeclaration
+POST {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}/relative-declarations
+Content-Type: {{contentType}}
+
+{
+  "fullName": "Carlos Mendoza",
+  "positionTitle": "Analista",
+  "entryYear": 2018
+}
+
+### Listar familiares declarados
+GET {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}/relative-declarations
+
+### Actualizar declaración
+PUT {{baseUrl}}/api/relative-declarations/{{createRelativeDeclaration.response.body.$.id}}
+Content-Type: {{contentType}}
+
+{
+  "fullName": "Carlos Alberto Mendoza",
+  "positionTitle": "Analista Senior",
+  "entryYear": 2019
+}
+
+### Eliminar registros
+DELETE {{baseUrl}}/api/relative-declarations/{{createRelativeDeclaration.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/work-references/{{createWorkReference.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/affiliations/{{createAffiliation.response.body.$.id}}
+
+### Limpiar currículum y candidato
+DELETE {{baseUrl}}/api/resumes/{{createResumeForPersonalSections.response.body.$.id}}
+
+###
+DELETE {{baseUrl}}/api/candidates/{{createCandidateForPersonalSections.response.body.$.id}}

@@ -1,12 +1,17 @@
 "use client";
 
-import Avatar from "@/components/ui/Avatar";
 import { User } from "@/types";
 
 interface TopBarProps {
   user: User;
   title?: string;
 }
+
+const ROLE_LABELS: Record<User["role"], string> = {
+  admin: "Administrador",
+  manager: "Gestor de reclutamiento",
+  viewer: "Visualizador",
+};
 
 // TopBar is like the masthead of a newspaper — always at the top, tells you who's in charge
 export default function TopBar({ user, title }: TopBarProps) {
@@ -39,15 +44,14 @@ export default function TopBar({ user, title }: TopBarProps) {
         {/* Vertical separator */}
         <div className="h-6 w-px bg-gray-200" />
 
-        {/* User info + avatar */}
-        <div className="flex items-center gap-2.5">
-          <Avatar src={user.avatarUrl} name={user.fullName} size="md" />
-          <div className="leading-tight">
-            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
-              {user.role === "manager" ? "Product Manager" : user.role}
-            </p>
-            <p className="text-sm font-semibold text-gray-800">{user.fullName}</p>
-          </div>
+        {/* Authenticated user information */}
+        <div className="min-w-0 text-right leading-tight">
+          <p className="truncate text-sm font-semibold text-gray-800">
+            {user.fullName || user.email}
+          </p>
+          <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+            {ROLE_LABELS[user.role]} · {user.email}
+          </p>
         </div>
       </div>
     </header>

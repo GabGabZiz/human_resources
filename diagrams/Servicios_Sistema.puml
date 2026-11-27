@@ -1,0 +1,68 @@
+@startuml Servicios_Sistema 
+title Servicios del Sistema — Diagrama de Clases (compacto)
+
+' Layout: dos columnas (paquetes lado a lado) y wrapping
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BorderColor #2F3A4B
+  BackgroundColor #F7FAFF
+  RoundCorner 8
+}
+skinparam package {
+  BorderColor #2F3A4B
+  BackgroundColor #EEF3FF
+}
+skinparam wrapWidth 40
+skinparam linetype ortho
+
+package "Servicios sincrónicos (API)" {
+  class ServicioRankingReglas {
+    +ordenarPostulaciones(convocatoriaId: UUID,\n filtros: Map, reglas: Map): List<Postulacion>
+  }
+  class ServicioReportes {
+    +embudoPorConvocatoria(convocatoriaId: UUID): Map
+    +tiemposPorEtapa(convocatoriaId: UUID): Map
+    +exportarTerna(ternaId: UUID,\n formato: String): String
+  }
+  class ServicioExportacion {
+    +exportarCSVPostulaciones(convocatoriaId: UUID,\n filtros: Map): String
+  }
+  class ServicioSeguridad {
+    +autenticar(usuario: String,\n secreto: String): boolean
+    +autorizar(usuarioId: UUID,\n permiso: String): boolean
+  }
+}
+
+package "Procesos programados / utilitarios" {
+  class ServicioCargaLotes {
+    +importarPlanilla(rutaCSV_XLSX: String): ResultadoImportacion
+    +validarEstructura(ruta: String): ListaErrores
+  }
+  class ServicioNotificaciones {
+    +dispararPendientes(): int
+    +enviarCorreo(destino: String,\n asunto: String, cuerpo: String): boolean
+  }
+  class ServicioOCR {
+    +leerCamposMinimos(archivoRuta: String): Map
+    +extraerFechasYEntidad(archivoRuta: String): Map
+  }
+}
+
+' Dependencias principales (dashed para no saturar)
+ServicioRankingReglas ..> Postulacion : «usa»
+ServicioReportes ..> Terna : «resume»
+ServicioExportacion ..> Postulacion : «genera CSV»
+ServicioSeguridad ..> Usuario : «control acceso»
+ServicioCargaLotes ..> Postulacion : «crea/actualiza lote»
+ServicioNotificaciones ..> Usuario : «avisa»
+ServicioOCR ..> HojaDeVida : «propone metadatos»
+
+' Stubs mínimos para que compile sin tu modelo grande
+class Postulacion
+class Terna
+class Usuario
+class HojaDeVida
+
+@enduml
