@@ -1,7 +1,5 @@
 # human_resources
 
-Claro. Te dejo un **README.md** base, pensado para tu proyecto en **Next.js**, enfocado en **cómo instalarlo y ejecutarlo**.
-
 ````md
 # Proyecto Frontend – Sistema de Reclutamiento
 
