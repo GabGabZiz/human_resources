@@ -1,7 +1,7 @@
 # human_resources
 
 ````md
-# Proyecto Frontend – Sistema de Reclutamiento
+# Proyecto Frontend 
 
 Este proyecto corresponde al frontend del sistema de reclutamiento, desarrollado con **Next.js**.  
 Su propósito es ofrecer una interfaz web para la gestión de candidatos, vacantes, filtros, ranking y paneles de indicadores.
